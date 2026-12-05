@@ -11,7 +11,7 @@
    whenever anything changes so players get the update.
    ===================================================================== */
 
-const CACHE_VERSION = 'tkd-v68.3';
+const CACHE_VERSION = 'tkd-v69';
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;     // precached images + videos, never trimmed
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;  // anything else same-origin, trimmed
@@ -31,6 +31,12 @@ const APP_SHELL_FILES = [
   './style.css',
   './app.js',
   './assets/icons/icons.css',
+  './assets/fonts/cairo-arabic-600.woff2',   // v69: the bold Cairo font ships with the game
+  './assets/fonts/cairo-arabic-700.woff2',
+  './assets/fonts/cairo-arabic-800.woff2',
+  './assets/fonts/cairo-latin-600.woff2',
+  './assets/fonts/cairo-latin-700.woff2',
+  './assets/fonts/cairo-latin-800.woff2',
   './manifest.json',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',

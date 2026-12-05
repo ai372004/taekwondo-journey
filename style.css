@@ -1,3 +1,13 @@
+/* v69 (the supervisor: "the fonts are too thin") — the Cairo font now ships WITH the game (before, only
+   computers that had Cairo installed showed it; the others fell back to a thin system font). Only the
+   bold cuts are bundled: every weight up to 649 uses the semi-bold file, so no text in the game is thin. */
+@font-face { font-family: 'Cairo'; font-style: normal; font-display: swap; font-weight: 1 649; src: url('assets/fonts/cairo-arabic-600.woff2') format('woff2'); unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC; }
+@font-face { font-family: 'Cairo'; font-style: normal; font-display: swap; font-weight: 650 749; src: url('assets/fonts/cairo-arabic-700.woff2') format('woff2'); unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC; }
+@font-face { font-family: 'Cairo'; font-style: normal; font-display: swap; font-weight: 750 1000; src: url('assets/fonts/cairo-arabic-800.woff2') format('woff2'); unicode-range: U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC; }
+@font-face { font-family: 'Cairo'; font-style: normal; font-display: swap; font-weight: 1 649; src: url('assets/fonts/cairo-latin-600.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Cairo'; font-style: normal; font-display: swap; font-weight: 650 749; src: url('assets/fonts/cairo-latin-700.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: 'Cairo'; font-style: normal; font-display: swap; font-weight: 750 1000; src: url('assets/fonts/cairo-latin-800.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+
 /* ===================================================================== */
 /* 🥋 TAEKWONDO JOURNEY - MASTER STYLESHEET                              */
 /* ===================================================================== */
@@ -7017,4 +7027,241 @@ details.jr-kick-info > p { margin-top: 8px; }
   .phase-card-footer { display: flex !important; align-items: center; gap: 8px !important; padding: 6px 10px !important; }
   .phase-card-footer > .phase-read-badge { flex: 0 0 auto; order: -1; margin: 0 !important; padding: 4px 10px !important; }
   .phase-card-footer > .btn { flex: 1 1 0; min-width: 0; min-height: 44px; padding-block: 8px !important; }
+}
+
+/* =====================================================================================================
+   v69 — THE SUPERVISOR'S EDITS
+   • one bold font everywhere (Cairo, bundled), bigger text and numbers, clearer white text
+   • the home: the three kicks in a triangle → tap one → only its road (one long road), the big button under it
+   • every device fills its own screen with the same arrangement as the phone
+   ===================================================================================================== */
+body, body[lang="ar"], body[dir="rtl"], html[dir="rtl"] body {
+  font-family: 'Cairo', 'Noto Kufi Arabic', 'Noto Sans Arabic', 'Segoe UI', system-ui, Tahoma, sans-serif;
+  font-weight: 600;
+}
+button, input, select, textarea { font-family: inherit; }
+html { font-size: 17px; }
+@media (min-width: 700px) { html { font-size: 18px; } }
+@media (min-width: 1600px) { html { font-size: 19px; } }
+@media (min-width: 2400px) { html { font-size: 21px; } }
+/* white and grey text a little brighter (it was faint on the dark navy) */
+:root { --tkd-ink: #ffffff; --tkd-ink-2: #dbe4ea; --tkd-ink-3: #b4c3cd; --text-gray: #e2e6ea; }
+.description, .game-instructions, .game-instructions p, .game-instructions li { color: #f4f7f9; }
+small { font-weight: 700; }
+.btn, .tab-lbl { font-weight: 800; }
+.btn { font-size: max(1rem, 16px); }
+
+/* ---------- the home: the three kicks (a triangle) ---------- */
+.jr-kp { padding: 18px 14px 20px; }
+.kp-wrap { position: relative; width: 100%; max-width: 720px; margin: 0 auto; }
+.kp-lines { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.kp-lines path { fill: none; stroke: rgba(255,170,90,.75); stroke-width: 1.4; vector-effect: non-scaling-stroke; stroke-width: 5px; stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgba(255,120,50,.8)); }
+.kp-tri { list-style: none; margin: 0; padding: 0; position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 18px clamp(14px, 6vw, 60px); }
+.kp-k { min-width: 0; }
+.kp-k1 { grid-column: 1 / -1; justify-self: center; width: calc(50% - clamp(7px, 3vw, 30px)); }
+.kp-btn { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; width: 100%; position: relative; border-radius: 22px; overflow: hidden;
+  background: linear-gradient(170deg, #ffe0d2, #ffb39a); border: 4px solid #ff6b4a; box-shadow: 0 0 0 3px rgba(255,107,74,.25), 0 10px 26px rgba(0,0,0,.45), 0 0 26px rgba(255,90,60,.45);
+  -webkit-tap-highlight-color: transparent; transition: transform .15s; }
+.kp-btn:active { transform: scale(.96); }
+.kp-btn:focus-visible { outline: 4px solid var(--star-gold); outline-offset: 3px; }
+.kp-name { display: block; text-align: center; padding: 6px 6px 8px; color: #fff; font-size: clamp(1.15rem, 4.6vw, 1.7rem); font-weight: 800; line-height: 1.25;
+  background: linear-gradient(180deg, #ef4b3a, #c9302c); text-shadow: 0 2px 3px rgba(0,0,0,.35); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kp-pic { display: grid; place-items: center; aspect-ratio: 1 / 1; padding: 6px; font-size: 3rem; }
+.kp-pic img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0,0,0,.25)); }
+.kp-k.is-done .kp-btn { border-color: #34c3ae; box-shadow: 0 0 0 3px rgba(52,195,174,.25), 0 10px 26px rgba(0,0,0,.45); background: linear-gradient(170deg, #dff7f2, #a8e6da); }
+.kp-k.is-done .kp-name { background: linear-gradient(180deg, #2bb39f, #1d7d72); }
+.kp-k.is-locked .kp-btn { background: linear-gradient(170deg, #5b6670, #3c454d); border-color: #9aa5ad; box-shadow: 0 10px 26px rgba(0,0,0,.45); }
+.kp-k.is-locked .kp-name { background: linear-gradient(180deg, #4a535b, #343b41); color: #e9eef1; }
+.kp-k.is-locked .kp-pic img { filter: grayscale(1) brightness(.75) contrast(.9); opacity: .8; }
+.kp-lock { position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%); font-size: clamp(2.4rem, 11vw, 4rem); filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
+.kp-done { position: absolute; inset-inline-end: 8px; bottom: 8px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 1.4rem; font-weight: 900;
+  color: #fff; background: #1d9c88; border: 3px solid #fff; }
+.kp-k.is-cur:not(.is-done) .kp-btn { animation: kpGlow 1.8s ease-in-out infinite; }
+@keyframes kpGlow { 50% { box-shadow: 0 0 0 5px rgba(255,209,102,.55), 0 10px 26px rgba(0,0,0,.45), 0 0 40px rgba(255,120,60,.75); } }
+.kp-k.shake { animation: jrShake .4s; }
+.kp-start { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 14px; margin: 22px auto 2px;
+  width: min(100%, 420px); min-height: 66px; padding: 8px 24px; border-radius: 20px; color: #2a1600; font-size: 1.6rem; font-weight: 800;
+  background: linear-gradient(180deg, #ffe066, #ffb703); border: 3px solid #7a4a00; box-shadow: 0 6px 0 #8a5a00, 0 12px 24px rgba(0,0,0,.4); }
+.kp-start:active { transform: translateY(4px); box-shadow: 0 2px 0 #8a5a00, 0 6px 14px rgba(0,0,0,.4); }
+.kp-start:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .kp-k.is-cur .kp-btn { animation: none; } }
+
+/* ---------- the road page: only the road, the big button under it ---------- */
+.home-hub:has(.jr-roadpage) .hub-player { display: none !important; }
+.jr-roadpage { padding: 10px 10px 0; overflow: visible; }
+.jr-roadbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+.jr-back { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 16px; border-radius: 999px;
+  color: #fff; font-size: 1.05rem; font-weight: 800; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.35); }
+.jr-back:active { transform: scale(.96); }
+.jr-back:focus-visible { outline: 3px solid var(--star-gold); outline-offset: 2px; }
+.jr-back span { font-size: 1.3rem; line-height: 1; }
+.jr-roadname { font-size: 1.25rem; font-weight: 800; color: var(--star-gold); text-shadow: 0 2px 4px rgba(0,0,0,.5); white-space: nowrap; }
+#home-screen .jr-roadpage .jr-board { max-width: none !important; width: 100%; margin: 0 auto; }
+.jr-go-dock { position: sticky; z-index: 20; bottom: calc(78px + env(safe-area-inset-bottom)); margin: 6px -10px 0; padding: 8px 10px 10px;
+  background: linear-gradient(180deg, rgba(15,31,46,0), rgba(15,31,46,.92) 30%); border-radius: 0 0 26px 26px; }
+@media (min-width: 760px) { .jr-go-dock { bottom: 96px; } }
+@media (orientation: landscape) and (max-height: 500px) { .jr-go-dock { bottom: 4px; } }
+#home-screen .jr-roadpage .jr-go { margin: 0; min-height: 72px !important; }
+.jr-roadpage .jr-go-txt b { font-size: 1.3rem; }
+.jr-roadpage .jr-go-txt small { font-size: .95rem; }
+/* the stations: bigger circles, numbers and names (the road is long now — it scrolls) */
+.jr-roadpage .jr-step { width: calc(100% / var(--per, 3)); margin-left: calc(-50% / var(--per, 3)); margin-top: -34px; }
+.jr-roadpage .jr-dot { width: 68px !important; height: 68px !important; }
+.jr-roadpage .jr-step.is-now .jr-dot { width: 82px !important; height: 82px !important; margin: -7px 0; }
+.jr-roadpage .jr-step.is-chest .jr-dot { width: 74px !important; height: 74px !important; }
+.jr-roadpage .jr-ico { font-size: 1.8rem !important; }
+.jr-roadpage .jr-lbl { font-size: 15px !important; font-weight: 800; color: #fff; white-space: normal; }
+.jr-roadpage .jr-step.is-locked .jr-lbl { color: #d3dee5; }
+.jr-roadpage .jr-step.is-now .jr-lbl { color: var(--star-gold); font-size: 16px !important; }
+.jr-roadpage .jr-num { min-width: 30px; height: 30px; border-radius: 15px; font-size: 17px !important; font-weight: 900; top: -8px; inset-inline-start: -8px; }
+.jr-roadpage .jr-st-stars i { font-size: 15px; }
+.jr-roadpage .jr-stage { width: 72px !important; height: 96px !important; }
+.jr-roadpage .jr-sign small { font-size: 14px !important; font-weight: 800; }
+.jr-roadpage .jr-sign span { font-size: 1.4rem; }
+@media (min-width: 700px) {
+  .jr-roadpage .jr-dot { width: 88px !important; height: 88px !important; }
+  .jr-roadpage .jr-step.is-now .jr-dot { width: 104px !important; height: 104px !important; margin: -8px 0; }
+  .jr-roadpage .jr-step.is-chest .jr-dot { width: 94px !important; height: 94px !important; }
+  .jr-roadpage .jr-ico { font-size: 2.3rem !important; }
+  .jr-roadpage .jr-lbl { font-size: 19px !important; } .jr-roadpage .jr-step.is-now .jr-lbl { font-size: 20px !important; }
+  .jr-roadpage .jr-num { min-width: 36px; height: 36px; border-radius: 18px; font-size: 20px !important; }
+  .jr-roadpage .jr-st-stars i { font-size: 19px; }
+  .jr-roadpage .jr-step { margin-top: -44px; }
+  .jr-roadpage .jr-stage { width: 100px !important; height: 132px !important; }
+}
+
+/* ---------- every device fills its own screen (v67.6 kept a phone column on tablets and computers) ---------- */
+@media (min-width: 700px) {
+  .home-hub { max-width: min(1100px, 100%) !important; }
+  #games-screen .game-container, #profile-screen .game-container, #try-screen .game-container,
+  #law-screen .game-container, #trophy-room-screen .game-container { max-width: min(1100px, 100%) !important; }
+}
+/* the road on a wide screen: as wide as the screen allows, without becoming taller than it needs */
+@media (min-width: 700px) { #home-screen .jr-roadpage .jr-board { max-width: 900px !important; } .kp-wrap { max-width: 860px; } }
+/* a laptop (wide and short): the triangle fits above the tab bar */
+@media (min-width: 900px) and (max-height: 900px) { .kp-start { margin-top: 14px; } }
+/* the triangle is sized by the screen's HEIGHT too, so the three kicks and «ابدأ» always fit above the tab bar */
+.kp-wrap { max-width: min(860px, calc(100dvh - 436px + 60px)); }
+@media (min-width: 700px) { .kp-wrap { max-width: min(860px, max(340px, calc(100dvh - 436px + 60px))); } }
+.kp-l-wide { display: none; }
+/* a wide screen (a computer, a tablet turned sideways): the same triangle, flatter — the first kick on top in
+   the middle, the other two lower at its sides — so all three and «ابدأ» fit above the tab bar */
+@media (min-width: 700px) and (orientation: landscape) {
+  .kp-l-tall { display: none; } .kp-l-wide { display: inline; }
+  .kp-tri { grid-template-columns: repeat(3, 1fr); column-gap: 30px; }
+  .kp-k1 { grid-column: 2; grid-row: 1; width: auto; justify-self: stretch; }
+  .kp-k2 { grid-column: 3; grid-row: 1; margin-top: 55%; }
+  .kp-k3 { grid-column: 1; grid-row: 1; margin-top: 55%; }
+  [dir="rtl"] .kp-k2 { grid-column: 1; } [dir="rtl"] .kp-k3 { grid-column: 3; }
+  .kp-pic { aspect-ratio: 4 / 3; }
+  .kp-wrap { max-width: min(900px, max(520px, calc((100dvh - 516px) * 3 / 1.3 + 60px))); }
+}
+@media (max-width: 699px) { .kp-wrap { max-width: min(100%, max(300px, calc(100dvh - 436px + 40px))); } }
+.kp-pic { position: relative; min-height: 0; overflow: hidden; }
+.kp-pic img { position: absolute; inset: 6px; width: calc(100% - 12px) !important; height: calc(100% - 12px) !important; max-width: none; }
+
+/* ---------- the win screen (v69): «اللعبة التالية» first and biggest, «ارجع إلى الطريق» under it ---------- */
+.winner-controls #win-next-game { order: -3; width: 100%; max-width: 420px; min-height: 66px !important; font-size: 1.3rem !important; font-weight: 800; justify-content: center; display: flex; align-items: center; gap: 10px;
+  background: linear-gradient(180deg, #34c38f, #1f9a6c); border: 3px solid #b8f5dc; color: #fff; box-shadow: 0 6px 0 #146b4a, 0 10px 22px rgba(0,0,0,.35); }
+.winner-controls #win-next-game .wng-ar { font-size: 1.5rem; line-height: 1; }
+.winner-controls #next-level-btn { min-height: 56px; font-size: 1.1rem; }
+
+/* v69 (the supervisor: the arrow on «ارجع إلى الطريق» pointed the wrong way) — in Arabic the page reads
+   right-to-left, so «back» points RIGHT: every back arrow is mirrored */
+[dir="rtl"] .fa-arrow-left, [dir="rtl"] .fa-arrow-right { transform: scaleX(-1); display: inline-block; }
+
+/* ---------- Phase Rhythm (v69, the supervisor): the five boxes are bright, with a big number and big text ---------- */
+#phase-rhythm-screen .rh-pad { background: linear-gradient(180deg, color-mix(in srgb, var(--lane) 70%, #fff), var(--lane)) !important; border: 3px solid #fff;
+  color: #10222b; padding: 30px 4px 8px; min-height: 120px; box-shadow: 0 6px 0 color-mix(in srgb, var(--lane) 55%, #000), 0 0 14px color-mix(in srgb, var(--lane) 60%, transparent); }
+#phase-rhythm-screen .rh-pad-num { top: 4px; inset-inline-start: 50%; transform: translateX(-50%); min-width: 32px; height: 32px; padding: 0 6px; border-radius: 16px;
+  display: grid; place-items: center; font-size: 22px; font-weight: 900; line-height: 1; color: #fff; background: #10222b; }
+[dir="rtl"] #phase-rhythm-screen .rh-pad-num { transform: translateX(50%); }
+#phase-rhythm-screen .rh-pad-name { font-size: 15px !important; font-weight: 800; color: #10222b; text-shadow: none; }
+#phase-rhythm-screen .rh-pad-img { filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+@media (max-width: 640px) {
+  #phase-rhythm-screen .rh-pads { gap: 5px; }
+  #phase-rhythm-screen .rh-pad { min-height: 104px; padding-top: 30px; border-width: 2px; }
+  #phase-rhythm-screen .rh-pad-name { font-size: 13px !important; }
+}
+@media (max-width: 340px) { #phase-rhythm-screen .rh-pad-name { font-size: 12px !important; } }
+@media (min-width: 900px) { #phase-rhythm-screen .rh-pad-name { font-size: 18px !important; } #phase-rhythm-screen .rh-pad-num { font-size: 24px; min-width: 38px; height: 38px; border-radius: 19px; } }
+
+/* ---------- Form Control (v69, the supervisor): bright YELLOW target circles (green was unclear on the navy),
+   bigger circle labels and bigger buttons ---------- */
+#form-control-screen .target-zone { border: 4px solid #ffe14d !important; background: rgba(255,225,77,.28) !important;
+  box-shadow: 0 0 0 3px rgba(0,0,0,.45), 0 0 16px rgba(255,225,77,.9); }
+#form-control-screen .character-stage .target-zone, #form-control-screen .character-stage.fc-3d .target-zone { width: clamp(30px, 8cqw, 48px) !important; height: clamp(30px, 8cqw, 48px) !important; }
+#form-control-screen .skel-ghost-joint { fill: rgba(255,225,77,.35) !important; stroke: #ffe14d !important; stroke-width: 3 !important; stroke-dasharray: none !important; }
+#form-control-screen .skel-ghost-bone { stroke: rgba(255,225,77,.6) !important; }
+#form-control-screen .character-stage .control-point .cp-tag { font-size: clamp(0.82rem, 3.4cqw, 1.05rem) !important; padding: 2px 8px; background: rgba(6,14,20,.94); border-color: rgba(255,255,255,.6); }
+#form-control-screen .control-point.cp-pin .cp-ico { width: 38px; height: 38px; font-size: 1.2rem; }
+#form-control-screen .game-controls .btn { font-size: 1.05rem !important; min-height: 52px; font-weight: 800; }
+#form-control-screen .game-controls .btn-success { font-size: 1.2rem !important; min-height: 58px; }
+#form-control-desc { font-size: 1.15rem !important; font-weight: 800; color: #fff; }
+
+/* ---------- the same arrangement on a computer (v69, the supervisor) ----------
+   Form Control on a laptop used to put its buttons in a row at the top and the stage at the side; now it is
+   the phone's layout, bigger: the stage, then the score, with the buttons pinned above the tab bar */
+@media (min-width: 1025px) {
+  #form-control-screen .game-layout { flex-direction: column; align-items: center; flex-wrap: nowrap; gap: 10px; }
+  #form-control-screen .game-area { min-width: 0; width: 100%; max-width: 760px; }
+  #form-control-screen .game-instructions { min-width: 0; width: 100%; max-width: 760px; order: 4; }
+  #form-control-screen .character-stage { width: min(100%, max(340px, calc((100dvh - 440px) * 1.25))) !important; margin-inline: auto; }
+  body.has-tabbar #form-control-screen .game-controls {
+    position: sticky; bottom: 104px; z-index: 6; width: 100%; max-width: 640px; margin: 10px auto 0 !important;
+    background: rgba(10,12,20,0.86); border: 1px solid rgba(255,255,255,0.10); border-radius: 18px;
+    padding: 6px; box-shadow: 0 -8px 22px rgba(0,0,0,0.38); backdrop-filter: blur(6px);
+    display: grid !important; grid-template-columns: 1fr 1fr 1fr; gap: 6px !important; order: 3; }
+  body.has-tabbar #form-control-screen .game-controls .btn { margin: 0; }
+  body.has-tabbar #form-control-screen .game-controls .btn-success { order: -1; grid-column: 1 / -1; }
+}
+@media (max-width: 600px) { #form-control-screen .character-stage .control-point .cp-tag { font-size: 13px !important; padding: 1px 6px; } }
+
+/* ---------- v69: the smallest texts grow (v67.8 held them at 12px) ---------- */
+.rival-chip, .rival-chip b, .eh-chip, .eh-3d-hint, .eh-3d-part, .knee-angle-badge, .piece-label, .gc-test-tag, .trophy-card p, .pl-stats span,
+.game-status, .card-next-tag, .phase-counter, .tkd-diff button, .ag-practice button, .ag-surface-btn, .ag-surface-btn span { font-size: 14px !important; font-weight: 800 !important; }
+.game-controls .btn, .game-controls .btn span { font-size: 15px !important; font-weight: 800 !important; }
+.screen small, .screen em { font-size: max(13px, .9em) !important; }
+#learning-screen .phase-image-col.has-rig > .rig-controls .rig-btn { font-size: 15px !important; font-weight: 800; }
+@media (min-width: 700px) {
+  .rival-chip, .rival-chip b, .eh-chip, .eh-3d-hint, .eh-3d-part, .knee-angle-badge, .piece-label, .gc-test-tag, .trophy-card p, .pl-stats span,
+  .game-status, .card-next-tag, .phase-counter, .tkd-diff button, .ag-practice button, .ag-surface-btn, .ag-surface-btn span { font-size: 16px !important; }
+  .game-controls .btn, .game-controls .btn span { font-size: 17px !important; }
+  .screen small, .screen em { font-size: max(15px, .9em) !important; }
+  #learning-screen .phase-image-col.has-rig > .rig-controls .rig-btn { font-size: 17px !important; }
+}
+/* the screen titles and their one-line explanation: bigger and bold */
+.screen:not(#home-screen) .game-container > h2 { font-weight: 800 !important; }
+.screen:not(#home-screen) .game-container > p.description { font-size: max(16px, 1rem) !important; font-weight: 700; color: #fff; }
+
+/* v69 — «تحدي الضربة»: the button under the stage on every screen (like the phone), not beside it */
+#action-screen .act-layout { grid-template-columns: 1fr !important; max-width: 760px; }
+#action-screen .act-panel { min-height: 0; }
+/* the puzzle's orange instruction (the supervisor's example of a clear text): as big on a phone as on a laptop */
+#puzzle-screen .puzzle-pieces-container h3 { font-size: clamp(18px, 1.6vw + 12px, 30px) !important; font-weight: 800 !important; line-height: 1.45; }
+/* v69 — «صياد الأخطاء»: the card above the player on every screen (like the phone) */
+#error-hunt-screen .eh-layout { grid-template-columns: 1fr !important; max-width: 760px; margin-inline: auto; }
+/* v69 — «انطلاق الأسئلة»: the ◀ 🔥 ▶ buttons on a computer too (the same game everywhere; the keys still work) */
+@media (hover: hover) and (pointer: fine) { .qb-controls { display: flex !important; } }
+@media (min-width: 700px) and (orientation: landscape) { .kp-name { font-size: clamp(1rem, 1.9vw, 1.6rem); } }
+@media (orientation: landscape) and (max-height: 500px) { .kp-name { font-size: 1rem; } .kp-start { min-height: 52px; margin-top: 12px; font-size: 1.3rem; } }
+/* a phone turned sideways: the road five stations a row, smaller circles, a slimmer big button */
+@media (orientation: landscape) and (max-height: 500px) {
+  .jr-roadpage .jr-dot { width: 58px !important; height: 58px !important; }
+  .jr-roadpage .jr-step.is-now .jr-dot { width: 68px !important; height: 68px !important; margin: -5px 0; }
+  .jr-roadpage .jr-step.is-chest .jr-dot { width: 62px !important; height: 62px !important; }
+  .jr-roadpage .jr-ico { font-size: 1.5rem !important; }
+  .jr-roadpage .jr-lbl { font-size: 14px !important; } .jr-roadpage .jr-step.is-now .jr-lbl { font-size: 15px !important; }
+  .jr-roadpage .jr-num { min-width: 28px; height: 28px; font-size: 16px !important; }
+  .jr-roadpage .jr-step { margin-top: -30px; }
+  .jr-roadpage .jr-stage { width: 60px !important; height: 80px !important; }
+  #home-screen .jr-roadpage .jr-board { max-width: 620px !important; }
+  #home-screen .jr-roadpage .jr-go { min-height: 54px !important; padding-block: 4px !important; }
+}
+/* the win screen on a laptop: a smaller celebration, so «اللعبة التالية» is on the screen without scrolling */
+@media (min-width: 700px) and (max-height: 920px) {
+  #winner-screen .winner-visual { height: clamp(150px, 30dvh, 300px) !important; margin-block: 4px !important; }
+  #winner-screen .winner-stars { margin-block: 2px !important; font-size: 2.2rem; }
+  #winner-screen .winner-title { margin-bottom: 0 !important; }
 }

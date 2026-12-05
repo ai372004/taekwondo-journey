@@ -906,7 +906,7 @@ function watchVideoLoading(video) {
 // Arabic or English voice, degrees and ranges in words)
 // v63.4 — the version a tester can read on the start screen and in Coach → Settings (bump it
 // together with CACHE_VERSION in sw.js)
-const APP_VERSION = '68.3';
+const APP_VERSION = '69';
 
 const SpeechVoice = {
   KEY: 'taekwondoJourneyVoice',
@@ -3403,8 +3403,8 @@ class FormControlSystem {
     if (descEl) {
       descEl.removeAttribute('data-i18n');
       descEl.textContent = ar
-        ? `اسحب النقاط الملونة إلى الدوائر الخضراء`
-        : `Drag the coloured dots onto the green circles`;
+        ? `اسحب النقاط الملونة إلى الدوائر الصفراء`
+        : `Drag the coloured dots onto the yellow circles`;   // v69: the circles are bright yellow (green was unclear on the navy)
     }
 
     // v53 — Coach Seif's 4 points describe the exact pose on the stage: the key moment of each
@@ -7254,9 +7254,23 @@ class WinnerSystem {
     if (nextBtn) {
       nextBtn.innerHTML = `<span aria-hidden="true">🗺️</span> ${TKD.t('Back to my road', 'ارجع إلى الطريق')}`;
       nextBtn.classList.add('jr-next');
+      // v69 (the supervisor): ONE button straight to the next game («الاختبار» when the test is next);
+      // «ارجع إلى الطريق» stays, so the child can always go back to the road
+      nextBtn.classList.remove('btn-success');
+      let go = document.getElementById('win-next-game');
+      if (!go) { go = document.createElement('button'); go.type = 'button'; go.id = 'win-next-game'; go.className = 'btn btn-success win-next-game'; nextBtn.before(go); }
+      const n = window.Journey?.next();
+      const g = n && n.step && n.step.startsWith('g:') ? n.step.slice(2) : null;
+      if (!n || n.step === 'done') go.hidden = true;
+      else {
+        go.hidden = false;
+        const lbl = g === 'quiz-blast' ? TKD.t('The test', 'الاختبار') : g ? TKD.t('Next game', 'اللعبة التالية') : n.label;
+        go.innerHTML = `<span aria-hidden="true">${n.icon}</span> ${TKD.esc(lbl)} <span class="wng-ar" aria-hidden="true">${TKD.ar ? '←' : '→'}</span>`;
+      }
     }
     // the old one-size certificate and the duplicate home button are gone (the kick test has its own certificate)
     ['download-cert-btn', 'back-to-home-btn'].forEach(id => { const b = document.getElementById(id); if (b) b.hidden = true; });
+    cloneAndBind('win-next-game',    () => { this.gameState.playSound('click'); window.Journey?.next()?.go(); });
     cloneAndBind('next-level-btn',   () => this.goHome());
     cloneAndBind('back-to-home-btn', () => this.goHome());
     cloneAndBind('try-again-btn',    () => this.tryAgain());
@@ -11191,7 +11205,7 @@ class PhaseRhythmGame extends ArenaGameBase {
   static COMBOS = [44, 48, 54, 60];           // BPM of each 5-note combo (v56.2: much calmer after play-testing — was 66/74/84/94; × the level speed)
   static LEAD = 3.2;                          // seconds a note takes to fall to the line (v56.2: was 2.2 — children need time to see the note coming)
   static WIN = { perfect: 0.13, great: 0.24, good: 0.36 };   // v56.2: wider — was .09 / .17 / .25
-  static LANE_COLORS = ['#2a9d8f', '#e76f51', '#ff6b35', '#e9c46a', '#457b9d'];
+  static LANE_COLORS = ['#2ee6c8', '#ff8a65', '#ffa62b', '#ffe04a', '#5cc8ff'];   // v69 (the supervisor): brighter — they were dark on the dark stage
   static totalRounds() { return this.COMBOS.length; }
 
   static COPY = {
@@ -11379,8 +11393,8 @@ class PhaseRhythmGame extends ArenaGameBase {
     g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, col); g.addColorStop(1, col);
     c.fillStyle = g; c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, 12); c.fill();
     c.shadowBlur = 0;
-    c.fillStyle = '#10222b'; c.font = '900 15px Cairo, Roboto, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(String(lane + 1), x, y + 1);
+    c.fillStyle = '#10222b'; c.font = `900 ${Math.round(Math.min(26, h * 0.78))}px Cairo, Roboto, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(String(lane + 1), x, y + 2);
     return (this._spr[key] = oc);
   }
 
@@ -11409,11 +11423,14 @@ class PhaseRhythmGame extends ArenaGameBase {
     c.beginPath(); c.moveTo(this.lx0 + 3, this.hitY); c.lineTo(this.lx1 - 3, this.hitY); c.stroke();
     for (let i = 0; i < 5; i++) {
       const x = this.laneX(i);
-      c.strokeStyle = this.LANE_COLORS[i]; c.lineWidth = 3; c.globalAlpha = 0.9;
-      c.beginPath(); c.roundRect(x - lw * 0.36, this.hitY - 14, lw * 0.72, 28, 10); c.stroke();
-      c.globalAlpha = 1;
-      c.font = '900 14px Cairo, Roboto, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = 'rgba(255,255,255,0.7)';
-      c.fillText(String(i + 1), x, this.hitY);
+      // v69: bigger, filled target boxes with a big clear number
+      c.fillStyle = this.LANE_COLORS[i]; c.globalAlpha = 0.28;
+      c.beginPath(); c.roundRect(x - lw * 0.4, this.hitY - 19, lw * 0.8, 38, 12); c.fill();
+      c.globalAlpha = 1; c.strokeStyle = this.LANE_COLORS[i]; c.lineWidth = 4;
+      c.beginPath(); c.roundRect(x - lw * 0.4, this.hitY - 19, lw * 0.8, 38, 12); c.stroke();
+      c.font = '900 24px Cairo, Roboto, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.lineWidth = 4; c.strokeStyle = 'rgba(0,0,0,0.6)'; c.strokeText(String(i + 1), x, this.hitY + 2);
+      c.fillStyle = '#ffffff'; c.fillText(String(i + 1), x, this.hitY + 2);
     }
     // notes
     const speed = (this.hitY - 10) / this.LEAD;
@@ -11422,7 +11439,7 @@ class PhaseRhythmGame extends ArenaGameBase {
       const y = this.hitY - (n.t - t) * speed;
       if (y < -30 || y > H + 30) return;
       const x = this.laneX(n.lane);
-      const w = lw * 0.72, h = 26, spr = this.noteSprite(n.lane, w, h);
+      const w = lw * 0.8, h = 34, spr = this.noteSprite(n.lane, w, h);
       c.globalAlpha = n.judged === 'miss' ? 0.3 : 1;
       c.drawImage(spr, x - spr._w / 2, y - spr._h / 2, spr._w, spr._h);
       c.globalAlpha = 1;
@@ -17721,15 +17738,20 @@ const Journey = {
   // 8 stations on a 300 × 330 board: three rows that snake like a board game
   // (right → left first in Arabic). Positions are in board units; the HTML uses %.
   BOARD: { w: 300, h: 342, rows: [54, 162, 270], cols: [250, 150, 50] },
+  // v69: 3 stations a row on a phone, 5 on a wide screen (a computer gets a wide road, not a very tall one)
+  perRow() { return window.innerWidth >= 900 || (window.innerWidth >= 640 && window.innerWidth > window.innerHeight) ? 5 : 3; },
   layout(n = 8) {
-    // v59: as many rows as the unit needs (3 stations a row, +1 for the sign)
-    const nRows = Math.ceil((n + 1) / 3);
+    // v59: as many rows as the unit needs (+1 for the sign)
+    const k = this.perRow();
+    this.BOARD.w = k * 100;
+    this.BOARD.cols = Array.from({ length: k }, (_, c) => this.BOARD.w - 50 - c * 100);
+    const nRows = Math.ceil((n + 1) / k);
     this.BOARD.rows = Array.from({ length: nRows }, (_, r) => 54 + r * 108);
     this.BOARD.h = nRows * 108 + 18;
     const B = this.BOARD, rtl = TKD.ar, pts = [];
     for (let i = 0; i < n + 1; i++) {                                   // +1 = the sign to the next kick
-      const row = Math.floor(i / 3), c = i % 3;
-      let x = row % 2 === 0 ? B.cols[c] : B.cols[2 - c];
+      const row = Math.floor(i / k), c = i % k;
+      let x = row % 2 === 0 ? B.cols[c] : B.cols[k - 1 - c];
       if (!rtl) x = B.w - x;
       pts.push({ x, y: B.rows[row] });
     }
@@ -17766,51 +17788,56 @@ const Journey = {
 
   // ------------------------------------------------------------------ home: the map
   isFresh(gs = TKD.gs()) { return !!gs && !gs.completedSkills?.size && !GameConfig.SKILL_ORDER.some(sk => (gs.skillGameScores?.[sk]?.learning || 0) > 0); },
-  html() {
-    const skillId = this.skill(), u = this.unit(skillId), st = this.steps(skillId, u), n = this.next(), gs = TKD.gs();
+  // v69 (the supervisor): the home is two pages — 'kicks' (the three kicks in a triangle, the first
+  // screen) and 'road' (one kick: only its road, all three units on one long road, the big button under it)
+  page: 'kicks',
+  // every station of a kick on ONE road (v69: no unit tabs — units 1, 2, 3 follow each other)
+  allSteps(skillId = this.skill()) { return [1, 2, 3].flatMap(u => this.steps(skillId, u).map(x => ({ ...x, unit: u }))); },
+  html() { return this.page === 'road' ? this.roadHTML() : this.kicksHTML(); },
+  kickPic(id) {
+    const ch = TKD.gs()?.playerCharacter === 'girl' ? 'girl' : 'boy';
+    try { return PoseShots.url(ch, `kick:${id}`, 2); } catch (e) { return ''; }
+  },
+  kicksHTML() {
+    const gs = TKD.gs(), order = GameConfig.SKILL_ORDER, cur = this.skill();
+    const cards = order.map((id, i) => {
+      const open = !!gs?.unlockedSkills?.has(id), done = !!gs?.completedSkills?.has(id);
+      const state = !open ? 'locked' : done ? 'done' : 'open';
+      const pic = this.kickPic(id);
+      return `<li class="kp-k kp-k${i + 1} is-${state}${id === cur && open ? ' is-cur' : ''}">
+        <button type="button" class="kp-btn" data-kick="${id}" aria-label="${TKD.esc(TKD.skillName(id))}${!open ? ' — ' + TKD.t('locked', 'مغلقة') : done ? ' — ' + TKD.t('done', 'أنهيتها') : ''}"${open ? '' : ' aria-disabled="true"'}>
+          <b class="kp-name">${TKD.esc(TKD.skillName(id))}</b>
+          <span class="kp-pic">${pic ? `<img src="${pic}" alt="" draggable="false">` : '🦶'}</span>
+          ${!open ? '<span class="kp-lock" aria-hidden="true">🔒</span>' : done ? '<span class="kp-done" aria-hidden="true">✓</span>' : ''}
+        </button></li>`;
+    }).join('');
+    return `<section class="jr jr-kp" aria-label="${TKD.t('The kicks', 'الركلات')}" data-page="kicks">
+      <div class="kp-wrap">
+        <svg class="kp-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path class="kp-l-tall" d="M50 30 L25 72 M50 30 L75 72 M25 78 L75 78"/><path class="kp-l-wide" d="M50 40 L17 72 M50 40 L83 72 M17 86 L83 86"/></svg>
+        <ol class="kp-tri">${cards}</ol>
+      </div>
+      <button type="button" class="kp-start" id="kp-start"><span>${TKD.t('Start', 'ابدأ')}</span><span class="kp-start-ar" aria-hidden="true">${TKD.ar ? '◀' : '▶'}</span></button>
+    </section>`;
+  },
+  roadHTML() {
+    const skillId = this.skill(), st = this.allSteps(skillId), n = this.next(), gs = TKD.gs();
     const order = GameConfig.SKILL_ORDER, ki = Math.max(0, order.indexOf(skillId));
-    const sco = this.scores(skillId), curU = Units.current(sco, skillId);
     const pts = this.layout(st.length), road = this.road(pts), B = this.BOARD;
     const nowI = st.findIndex(x => x.state === 'now');
     const reach = nowI < 0 ? 1 : road.at[nowI];
     const nextKick = order[ki + 1];
     const pct = (p) => `left:${(100 * p.x / B.w).toFixed(2)}%;top:${(100 * p.y / B.h).toFixed(2)}%`;
     const starRow = (x) => x.id === 'chest' ? '' : `<span class="jr-st-stars" aria-hidden="true">${[1, 2, 3].map(k => `<i class="${k <= x.stars ? 'on' : ''}" style="--k:${k}">★</i>`).join('')}</span>`;
-    // v57: the kick bar — tap any open kick to see its map (a finished kick can be played again)
-    const kicks = order.map((id, i) => {
-      const open = !!gs?.unlockedSkills?.has(id), done = !!gs?.completedSkills?.has(id);
-      const state = !open ? 'locked' : done ? 'done' : 'open';
-      const ico = state === 'done' ? '✓' : state === 'locked' ? '🔒' : '🦶';
-      return `<li class="jr-kick is-${state}${id === skillId ? ' is-view' : ''}"><button type="button" class="jr-kick-btn" data-kick="${id}" aria-pressed="${id === skillId}"${open ? '' : ' aria-disabled="true"'}><span>${ico}</span>${TKD.esc(TKD.skillName(id))}</button></li>`;
-    }).join('');
-    const stars = this.starTotal(st), max = this.starMax(st);
-    // v59: the three units of this kick — open ones can be looked at, the rest are locked
-    const units = Units.LIST.map(U => {
-      const done = Units.done(sco, U.n, skillId), open = Units.open(sco, U.n, skillId), [d, t] = Units.count(sco, U.n, skillId);
-      const state = done ? 'done' : open ? 'open' : 'locked';
-      return `<li class="jr-unit is-${state}${U.n === u ? ' is-view' : ''}${U.n === curU && !done ? ' is-cur' : ''}"><button type="button" class="jr-unit-btn" data-unit="${U.n}" aria-pressed="${U.n === u}"${open ? '' : ' aria-disabled="true"'}>
-        <span class="ju-n">${done ? '✓' : open ? TKD.num(U.n) : '🔒'}</span><span class="ju-t"><b><i class="ju-ic" aria-hidden="true">${U.icon} </i>${TKD.esc(TKD.t(U.en, U.ar))}</b><small>${TKD.num(d)}/${TKD.num(t)}</small></span></button></li>`;
-    }).join('');
-    const nextU = u < 3 ? Units.get(u + 1) : null, nextUOpen = nextU && Units.open(sco, u + 1, skillId);
-    // v68: a brand-new child (no lesson yet) sees only the title, the big button and the road — the kick
-    // buttons, the unit buttons and today's missions appear once the first lesson is done
-    const fresh = this.isFresh();
-    return `<section class="jr jr-map${fresh ? ' jr-fresh' : ''}" aria-label="${TKD.t('My journey', 'رحلتي')}" data-skill="${skillId}" data-unit="${u}">
-      <header class="jr-head">
-        <div class="jr-title"><b>🗺️ ${TKD.t(`${TKD.skillName(skillId)} adventure`, `مغامرة ${TKD.skillName(skillId)}`)}</b>
-          <small>${window.Stages ? Stages.label(skillId) : TKD.t(`Kick ${ki + 1} of ${order.length}`, `الركلة ${TKD.num(ki + 1)} من ${TKD.num(order.length)}`)}</small></div>
-        <div class="jr-stars" title="${TKD.t('Stars on this map', 'نجوم هذه الخريطة')}"><span class="jr-star-ico">⭐</span><b id="jr-star-n">${TKD.num(stars)}</b><small>/${TKD.num(max)}</small></div>
-      </header>
-      <ol class="jr-kicks jr-kicks-top" aria-label="${TKD.t('The kicks', 'الركلات')}">${kicks}</ol>
-      ${(() => { const K = GameConfig.SKILLS[skillId], t = K?.technical; if (!t) return '';   // v60.3: the coach's facts for this kick
-        const L = o => TKD.esc(TKD.ar ? o.ar : o.en);
-        // v65.6 (the testers): folded — one line with an arrow; tap to read the facts (the map stays uncrowded)
-        return `<details class="jr-kick-info"><summary><b>${TKD.ar ? `${L(K.name)} ${K.name.en}` : `${K.name.en} ${K.name.ar}`}</b> — ${L(K.description)}<span class="jki-arrow" aria-hidden="true">▾</span></summary>
-          <p><b>${TKD.t('🎯 Striking part:', '🎯 الجزء الذي يضرب:')}</b> ${L(t.strikingSurface)}</p>
-          <p><b>${TKD.t('🥅 Target:', '🥅 الهدف:')}</b> ${L(t.target)}</p></details>`; })()}
-      <ol class="jr-units" aria-label="${TKD.t('The three units', 'الوحدات الثلاث')}">${units}</ol>
-      ${n ? `<button type="button" class="jr-go" id="jr-go"><span class="jr-go-ico">${n.icon}</span><span class="jr-go-txt"><b>${TKD.esc(n.label)}</b><small>${TKD.t('tap to start', 'اضغط لتبدأ')}</small></span><span class="jr-go-arrow">${TKD.ar ? '←' : '→'}</span></button>` : ''}
-      <div class="jr-board" id="jr-board" style="--reach:${reach.toFixed(4)};aspect-ratio:${B.w} / ${B.h}">
+    // the road starts at the fighter's station (the last done one when the kick is finished)
+    const at = nowI < 0 ? st.length - 1 : nowI;
+    // where a new unit starts on the road: a small gap mark only, no names (the supervisor)
+    return `<section class="jr jr-map jr-roadpage" aria-label="${TKD.t('My road', 'طريقي')}" data-skill="${skillId}" data-page="road">
+      <div class="jr-roadbar">
+        <button type="button" class="jr-back" id="jr-back"><span aria-hidden="true">${TKD.ar ? '→' : '←'}</span> ${TKD.t('The kicks', 'الركلات')}</button>
+        <b class="jr-roadname">${TKD.esc(TKD.skillName(skillId))}</b>
+      </div>
+      <div class="jr-board" id="jr-board" style="--reach:${reach.toFixed(4)};--per:${B.w / 100};aspect-ratio:${B.w} / ${B.h}">
         <svg class="jr-road" viewBox="0 0 ${B.w} ${B.h}" aria-hidden="true" focusable="false">
           <defs><linearGradient id="jr-fill" x1="0" x2="1"><stop offset="0" stop-color="#ffd166"/><stop offset="1" stop-color="#ff6b35"/></linearGradient></defs>
           <path class="jr-road-edge" d="${road.d}"/>
@@ -17819,7 +17846,7 @@ const Journey = {
           <path class="jr-road-fill" d="${road.d}" pathLength="1"/>
         </svg>
         ${st.map((x, i) => `
-        <div class="jr-step is-${x.state} ${x.id === 'chest' ? 'is-chest' : ''}" data-step="${x.id}" style="${pct(pts[i])};--i:${i}">
+        <div class="jr-step is-${x.state} ${x.id === 'chest' ? 'is-chest' : ''}" data-step="${x.id}" data-unit="${x.unit}" style="${pct(pts[i])};--i:${i}">
           <button type="button" class="jr-dot" data-go="${x.id}" aria-label="${x.num ? TKD.num(x.num) + ' – ' : ''}${TKD.esc(TKD.ar ? x.ar : x.en)}${x.state === 'locked' ? ' — ' + TKD.t('locked', 'مغلق') : x.state === 'done' ? ' — ' + TKD.t('done', 'انتهيت') : ''}">
             <span class="jr-ico">${x.state === 'locked' && x.id !== 'chest' ? '🔒' : x.icon}</span>
             ${x.state === 'done' && x.id !== 'chest' ? '<span class="jr-check" aria-hidden="true">✓</span>' : ''}
@@ -17828,16 +17855,50 @@ const Journey = {
           ${starRow(x)}
           <span class="jr-lbl">${TKD.esc(TKD.ar ? x.ar : x.en)}</span>
         </div>`).join('')}
-        <div class="jr-sign${nextU ? ' is-unit' : ''}" style="${pct(pts[st.length])}" ${nextU ? `data-unit="${u + 1}"` : 'aria-hidden="true"'}>${nextU
-          ? `<span>${nextUOpen ? nextU.icon : '🔒'}</span><small>${TKD.t(`Unit ${u + 1}`, `الوحدة ${TKD.num(u + 1)}`)}: ${TKD.esc(TKD.t(nextU.en, nextU.ar))}</small>`
-          : nextKick
-          ? `<span>🔒</span><small>${TKD.t('Next', 'التالية')}: ${TKD.esc(TKD.skillName(nextKick))}</small>`
+        <div class="jr-sign" style="${pct(pts[st.length])}" aria-hidden="true">${nextKick
+          ? `<span>${gs?.unlockedSkills?.has(nextKick) ? '🦶' : '🔒'}</span><small>${TKD.esc(TKD.skillName(nextKick))}</small>`
           : `<span>🥋</span><small>${TKD.t('Next belt!', 'الحزام التالي!')}</small>`}</div>
-        <div class="jr-stage" id="jr-stage" style="${pct(this.stagePos(pts[nowI < 0 ? st.length - 1 : nowI]))}"></div>
+        <div class="jr-stage" id="jr-stage" style="${pct(this.stagePos(pts[at]))}"></div>
       </div>
+      ${n ? `<div class="jr-go-dock"><button type="button" class="jr-go" id="jr-go"><span class="jr-go-ico">${n.icon}</span><span class="jr-go-txt"><b>${TKD.esc(n.label)}</b><small>${TKD.t('tap to start', 'اضغط لتبدأ')}</small></span><span class="jr-go-arrow" aria-hidden="true">${TKD.ar ? '←' : '→'}</span></button></div>` : ''}
     </section>`;
   },
+  // open one kick's road (from the triangle), or go back to the triangle
+  openRoad(id) {
+    const gs = TKD.gs();
+    if (id && gs) { this.view = id; this.unitView = null; gs.currentSkill = id; gs.syncFlatProgressToCurrentSkill?.(); gs.saveToStorage?.(); }
+    this.page = 'road'; this._focus = true;
+    window.HomeHub?.render?.();
+  },
+  openKicks() { this.page = 'kicks'; window.HomeHub?.render?.(); window.scrollTo({ top: 0 }); },
   bind(root = document) {
+    // v69: the triangle — tap an open kick to see its road; a locked one says what opens it
+    root.querySelectorAll('.kp-btn').forEach(b => b.addEventListener('click', () => {
+      const id = b.dataset.kick, gs = TKD.gs();
+      if (!gs?.unlockedSkills?.has(id)) {
+        const li = b.closest('.kp-k'); li?.classList.remove('shake'); void li?.offsetWidth; li?.classList.add('shake');
+        const prev = GameConfig.SKILL_ORDER[GameConfig.SKILL_ORDER.indexOf(id) - 1];
+        TKD.toast(TKD.t(`Pass the ${TKD.skillName(prev)} test to open it 🔓`, `انجح في اختبار ${TKD.skillName(prev)} لتفتحها 🔓`), 'warning');
+        gs?.playSound('error'); return;
+      }
+      gs.playSound('click'); window.AudioKit?.sfx('ui-pop', { gain: 0.5 });
+      this.openRoad(id);
+    }));
+    root.querySelector('#kp-start')?.addEventListener('click', () => {
+      TKD.gs()?.playSound('click'); window.AudioKit?.sfx('ui-pop', { gain: 0.5 });
+      this.openRoad(this.skill());
+    });
+    root.querySelector('#jr-back')?.addEventListener('click', () => { TKD.gs()?.playSound('click'); this.openKicks(); });
+    // the road opens at the fighter's station (not at the top of a long road)
+    if (this._focus && root.querySelector('#jr-board')) {
+      this._focus = false;
+      setTimeout(() => {
+        const s = root.querySelector('.jr-step.is-now') || [...root.querySelectorAll('.jr-step.is-done')].pop(); if (!s || !s.isConnected) return;
+        const r = s.getBoundingClientRect(), dock = root.querySelector('.jr-go-dock')?.getBoundingClientRect();
+        const bottom = dock ? dock.top : innerHeight;
+        if (r.top < 70 || r.bottom > bottom - 10) window.scrollTo({ top: Math.max(0, scrollY + r.top - Math.max(80, (bottom - r.height) / 2)), behavior: 'auto' });
+      }, 60);
+    }
     // the child's own fighter stands on the station that is next
     const stage = root.querySelector('#jr-stage');
     const ch = TKD.gs()?.playerCharacter === 'girl' ? 'girl' : 'boy';
@@ -17873,16 +17934,15 @@ const Journey = {
     root.querySelectorAll('.jr-unit-btn').forEach(b => b.addEventListener('click', () => pickUnit(+b.dataset.unit)));
     root.querySelector('.jr-sign.is-unit')?.addEventListener('click', (e) => pickUnit(+e.currentTarget.dataset.unit));
     root.querySelectorAll('.jr-dot').forEach(b => b.addEventListener('click', () => {
-      const id = b.dataset.go, st = this.steps().find(x => x.id === id);
+      const id = b.dataset.go, st = this.allSteps().find(x => x.id === id);
       if (!st) return;
       const box = b.closest('.jr-step');
       if (st.state === 'locked') {
         box?.classList.remove('shake'); void box?.offsetWidth; box?.classList.add('shake');
-        const u = this.unit(), sk = this.skill();
+        const sk = this.skill();
         TKD.toast(st.id === 'chest'
           ? TKD.t('The treasure opens after the test 🎁', 'يُفتح الكنز بعد الاختبار 🎁')
-          : !Units.open(this.scores(sk), u, sk) ? TKD.t(`Finish unit ${u - 1} first 😊`, `أنهِ الوحدة ${TKD.num(u - 1)} أولًا 😊`)
-          : st.id === 'quiz' ? TKD.t('The test opens after all the games 😊', 'يُفتح الاختبار بعد أن تُنهي كل الألعاب 😊')
+          : st.id === 'quiz' || st.game === 'quiz-blast' ? TKD.t('The test opens after all the games 😊', 'يُفتح الاختبار بعد أن تُنهي كل الألعاب 😊')
           : !((this.scores(sk).learning || 0) > 0) ? TKD.t('Watch the lesson first 😊', 'شاهد الدرس أولًا 😊')
           : (() => { const nx = Units.nextOnRoad(this.scores(sk), sk); return TKD.t(`Play game ${Units.number(nx, sk)} first 😊`, `العب اللعبة رقم ${TKD.num(Units.number(nx, sk))} أولًا 😊`); })(), 'warning');
         TKD.gs()?.playSound('error');
@@ -17909,6 +17969,13 @@ const Journey = {
   }
 };
 window.Journey = Journey;
+(function roadResize() {
+  let k = Journey.perRow(), t = 0;
+  addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => {
+    const n = Journey.perRow(); if (n === k) return; k = n;
+    if (Journey.page === 'road' && document.querySelector('#home-screen.active #jr-board') && !document.querySelector('.ft-ov')) { Journey._noIntro = true; HomeHub.render(); }
+  }, 200); });
+})();
 
 // ---------------------------------------------------------------- first-time welcome
 Object.assign(Journey, {
@@ -17954,19 +18021,19 @@ Object.assign(Journey, {
   celebrate(root = document) {
     // the hub also re-renders in the background (player switch, sync) — only replay what the child can SEE
     if (!document.getElementById('home-screen')?.classList.contains('active')) return;
-    const gs = TKD.gs(), skill = this.skill(), unit = this.unit(skill), st = this.steps(skill, unit);
+    if (this.page !== 'road' || !root.querySelector('#jr-board')) return;   // v69: replayed on the road only (kept for when the child gets there)
+    const gs = TKD.gs(), skill = this.skill(), unit = this.unit(skill), st = this.allSteps(skill);
     const sco = this.scores(skill), unitsDone = [1, 2, 3].filter(n => Units.done(sco, n, skill));
-    const snap = { skill, unit, unitsDone, done: st.filter(x => x.done).map(x => x.id), stars: Object.fromEntries(st.map(x => [x.id, x.stars])), completed: [...(gs?.completedSkills || [])] };
+    const snap = { v: 69, skill, unit, unitsDone, done: st.filter(x => x.done).map(x => x.id), stars: Object.fromEntries(st.map(x => [x.id, x.stars])), completed: [...(gs?.completedSkills || [])] };
     const before = TKD.read(this.snapKey(), null);
     TKD.write(this.snapKey(), snap);
-    if (!before || Array.isArray(before)) return;                     // first visit (or the v29 format) → nothing to replay
+    if (!before || Array.isArray(before) || before.v !== 69) return;  // first visit (or an older one-unit snapshot) → nothing to replay
     const newKick = snap.completed.find(id => !(before.completed || []).includes(id));
     if (newKick) { this.treasure(newKick); return; }
     if (before.skill !== skill) return;
     // v59: a unit just finished → say so, and show the unit that opened
     const newUnit = before.unitsDone ? unitsDone.find(n => !before.unitsDone.includes(n) && n < 3) : null;
     if (newUnit) { this.unitDone(skill, newUnit); return; }
-    if (before.unit !== unit) return;
     const fresh = st.filter(x => x.done && !before.done.includes(x.id));
     const moreStars = st.filter(x => x.done && before.done.includes(x.id) && x.stars > (before.stars?.[x.id] || 0));
     if (!fresh.length && !moreStars.length) return;
@@ -17975,7 +18042,7 @@ Object.assign(Journey, {
     // 1) the road and the fighter start where they were…
     if (board && !reduced) {
       const pts = this.layout(st.length), road = this.road(pts), B = this.BOARD;
-      const prevNow = st.findIndex(x => !before.done.includes(x.id));
+      const prevNow = st.findIndex(x => !before.done.includes(x.id) && !x.optional);
       if (prevNow >= 0 && fresh.length) {
         board.style.setProperty('--reach', road.at[prevNow].toFixed(4));
         const stg = board.querySelector('#jr-stage'), to = { left: stg?.style.left, top: stg?.style.top };
@@ -18106,13 +18173,14 @@ const TabBar = {
   // straight away (`direct`); only "Play" opens a small sheet with two choices
   TABS: [
     { id: 'train', icon: '🏠', en: 'Home', ar: 'الرئيسية', screens: ['home', 'warmup', 'skill-menu', 'learning', 'curriculum', 'quiz', 'cooldown'],
-      direct: () => switchScreen('home') },
+      direct: () => { if (window.Journey) Journey.page = 'kicks'; const on = !!document.querySelector('#home-screen.active'); switchScreen('home'); if (on) { HomeHub.render(); window.scrollTo({ top: 0 }); } } },
     { id: 'play', icon: '🎮', en: 'Play', ar: 'العب', screens: ['games', 'law', 'try', 'form-control', 'puzzle', 'action', 'error-hunt', 'quiz-blast', 'board-break', 'paddle-reflex', 'phase-rhythm', 'sparring-duel', 'balance-hold', 'heavy-bag', 'league', 'versus'],
       items: [
         { icon: '🎮', en: 'All games', ar: 'كل الألعاب', go: () => attemptStageNav('games'), hot: true },
         { icon: '⚔️', en: 'Challenge a friend', ar: 'تحدَّ صديقك', go: () => switchScreen('versus') },
         { icon: '🎥', en: 'Try it yourself', ar: 'جرّب بنفسك', go: () => switchScreen('try') },
-        { icon: '⚖️', en: 'Rules of sparring', ar: 'قانون النزال', go: () => switchScreen('law') }
+        { icon: '⚖️', en: 'Rules of sparring', ar: 'قانون النزال', go: () => switchScreen('law') },
+        { icon: '📒', en: 'Sticker album', ar: 'ألبوم الملصقات', go: () => window.Stickers?.open() }   // v69: was in today's box (gone)
       ] },
     { id: 'mine', icon: '🦸', en: 'My page', ar: 'صفحتي', screens: ['profile', 'trophy-room', 'players', 'character-change', 'winner'],
       direct: () => Profile.open() },
@@ -20755,12 +20823,12 @@ const FirstTour = {
   key() { return `taekwondoJourneyTour:${TKD.pid() || 'guest'}`; },
   STEPS: [
     { sel: null, en: "Welcome, champion! I'm your smart coach, and I'll help you learn some Taekwondo kicks. Let's start a tour of the game!", ar: 'أهلًا بك يا بطل! أنا مدرّبك الذكي، وسأساعدك على تعلّم بعض ركلات التايكوندو. هيا نبدأ جولة تعريفية في اللعبة!' },   // v64.4: the club's own words
-    { sel: '.jr-units', en: 'Every kick has 3 units. Finish one and the next one opens.', ar: 'سنتعلّم معًا ثلاث ركلات في هذه اللعبة. لكل ركلة ثلاث وحدات. أكمل وحدة، وستُفتح لك الوحدة التالية.' },
-    { sel: '.jr-board', en: 'This is your road. Every circle is a step, and your fighter stands on the next one.', ar: 'هذا طريقك. كل دائرة خطوة جديدة في طريقك نحو التعلّم.' },
-    { sel: '.jr-go', en: 'This big button always takes you to the next step.', ar: 'اضغط على هذا الزر الكبير لتنتقل إلى الخطوة التالية.' },
-    { sel: '.daily-fold', en: 'Every day you get 3 small missions. Finish them and open the gift!', ar: 'في كل يوم، ثلاث مهام صغيرة بانتظارك. أنجزها لتفتح هديتك!' },
+    // v69: the three kicks first (the same sentence and recorded voice as before), then the tour opens the road
+    { sel: '.kp-tri', en: 'Every kick has 3 units. Finish one and the next one opens.', ar: 'سنتعلّم معًا ثلاث ركلات في هذه اللعبة. لكل ركلة ثلاث وحدات. أكمل وحدة، وستُفتح لك الوحدة التالية.' },
+    { sel: '.jr-board', road: true, en: 'This is your road. Every circle is a step, and your fighter stands on the next one.', ar: 'هذا طريقك. كل دائرة خطوة جديدة في طريقك نحو التعلّم.' },
+    { sel: '.jr-go', road: true, en: 'This big button always takes you to the next step.', ar: 'اضغط على هذا الزر الكبير لتنتقل إلى الخطوة التالية.' },
     { sel: '#tabbar [data-tab="play"]', en: 'And here are all the games.', ar: 'وهنا تجد جميع الألعاب.' },
-    { sel: '.jr-go', en: "Ready? Tap the big button and let's start!", ar: 'هل أنت مستعد؟ اضغط على الزر الكبير، وهيا نبدأ!' }
+    { sel: '.jr-go', road: true, en: "Ready? Tap the big button and let's start!", ar: 'هل أنت مستعد؟ اضغط على الزر الكبير، وهيا نبدأ!' }
   ],
   done() { return !!TKD.read(this.key(), false); },
   start(force = false, only = null) {
@@ -20777,7 +20845,7 @@ const FirstTour = {
         <div class="ft-row"><button type="button" class="ft-skip">${TKD.t('Skip', 'تخطَّ')}</button><span class="ft-dots"></span>
         <button type="button" class="ft-say" aria-label="${TKD.t('Hear it again', 'استمع إليها مرة أخرى')}">🔊</button><button type="button" class="btn btn-success ft-next"></button></div></div></div>`;
     document.body.appendChild(ov);
-    this.ov = ov; this.i = -1; this.only = only;
+    this.ov = ov; this.i = -1; this.only = only; this._S = null;
     // v63: Coach Seif shows the child around (his picture when 3D is off)
     const heroBox = ov.querySelector('.ft-hero');
     this.hero = new RigSprite(heroBox, { ch: 'coach', anim: 'coach_idle', intro: 'bow', tap: 'bow', height: 124 });
@@ -20794,7 +20862,8 @@ const FirstTour = {
     this.next();
     return true;
   },
-  steps() { return (this.only || this.STEPS).filter(s => !s.sel || document.querySelector(s.sel)?.getClientRects().length); },
+  // (the list is fixed when the tour starts: v69 — the triangle is gone once the tour opens the road)
+  steps() { return this._S || (this._S = (this.only || this.STEPS).filter(s => !s.sel || s.road || document.querySelector(s.sel)?.getClientRects().length)); },
   next() {
     if (!this.ov) return;
     const S = this.steps();
@@ -20802,6 +20871,7 @@ const FirstTour = {
     if (this.i > 0) TKD.gs()?.playSound('click');
     if (this.i >= S.length) { this.close(); const b = document.querySelector('.jr-go'); b?.classList.add('ft-pulse'); setTimeout(() => b?.classList.remove('ft-pulse'), 4000); return; }
     const s = this.step = S[this.i], ov = this.ov;
+    if (s.road && window.Journey && Journey.page !== 'road') { Journey.page = 'road'; window.HomeHub?.render?.(); }   // v69: the road is on its own page
     ov.querySelector('.ft-text').textContent = TKD.t(s.en, s.ar);
     ov.querySelector('.ft-next').textContent = this.i === S.length - 1 ? TKD.t("Let's go! 🚀", 'هيا! 🚀') : TKD.t('Next →', 'التالي ←');
     ov.querySelector('.ft-dots').innerHTML = S.map((_, k) => `<i class="${k === this.i ? 'on' : ''}"></i>`).join('');
@@ -20834,7 +20904,7 @@ const FirstTour = {
   close() {
     if (this.ov) { try { window.speechSynthesis?.cancel(); window.Voice?.stop?.(); } catch (e) {} }
     this.hero?.dispose?.(); this.hero = null;
-    this.ov?.remove(); this.ov = null; this.step = null; this.only = null;
+    this.ov?.remove(); this.ov = null; this.step = null; this.only = null; this._S = null;
     if (this._re) { removeEventListener('resize', this._re); removeEventListener('scroll', this._re, true); }
     clearInterval(this._iv); this._mo?.disconnect(); this._mo = null;
   }
@@ -20852,24 +20922,7 @@ window.FirstTour = FirstTour;
     return r;
   };
   document.addEventListener('tkd:screen', (e) => { if (e.detail?.screenId !== 'home') FirstTour.close(); });
-  // v68: a child who started with the simple map (no lesson yet) is shown the units and today's missions
-  // the first time they appear — with the same words (and the same recorded voice) as the first tour
-  const freshKey = () => `taekwondoJourneyFresh:${TKD.pid() || 'guest'}`;
-  let timer = 0;
-  document.addEventListener('tkd:screen', (e) => {
-    clearTimeout(timer);
-    if (e.detail?.screenId !== 'home') return;
-    if (Journey.isFresh()) { TKD.write(freshKey(), true); return; }
-    if (!TKD.read(freshKey(), false)) return;
-    const only = FirstTour.STEPS.filter(s => s.sel === '.jr-units' || s.sel === '.daily-fold');
-    let tries = 0;
-    const go = () => {
-      if (!document.querySelector('#home-screen.active') || !TKD.read(freshKey(), false)) return;
-      if (FirstTour.start(false, only)) { TKD.write(freshKey(), false); return; }
-      if (++tries < 12) timer = setTimeout(go, 1500);                 // a window is open (a gift, a unit done …) — wait for it
-    };
-    timer = setTimeout(go, 1800);
-  });
+  // (v69: the v68 second tour showed the unit buttons and today's missions — both are gone)
 })();
 
 // =====================================================================
@@ -21128,23 +21181,18 @@ window.Certificate = Certificate;
     const gs = TKD.gs(); if (!gs) return;
     const t = gs.getResumeTarget();
     if (!t.done) { gs.currentSkill = t.skillId; gs.syncFlatProgressToCurrentSkill?.(); gs.saveToStorage?.(); }
-    if (window.Journey) Journey.unitView = null;
+    if (window.Journey) { Journey.unitView = null; Journey.page = 'road'; Journey._focus = true; }
     switchScreen('home');
-    setTimeout(() => document.querySelector('.jr-units')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 120);
   };
 })();
 // v63.8: "back to my road" from a game, the lesson, the test or the win screen lands ON the road
-// (on a phone it sits below the hub), where the new stars fly in
+// v69: a child who leaves the road for a game/lesson/test comes back to the road (opened at their
+// station); the «الرئيسية» tab and a new player start on the three kicks
 document.addEventListener('tkd:screen', (e) => {
-  if (e.detail?.screenId !== 'home') return;
-  const from = e.detail.previousScreen;
-  if (!from || !(from === 'winner' || from === 'learning' || from === 'quiz' || (window.Units && Units.unitOf(from) > 0))) return;
-  setTimeout(() => {
-    const u = document.querySelector('#home-screen.active .jr-units'); if (!u) return;
-    const r = u.getBoundingClientRect();
-    if (r.top > innerHeight * 0.35 || r.top < 0) u.scrollIntoView({ block: 'start', behavior: window.prefersReducedMotion?.() ? 'auto' : 'smooth' });
-  }, 160);
+  const id = e.detail?.screenId; if (!id || id === 'home' || !window.Journey) return;
+  if (['warmup', 'learning', 'quiz', 'winner', 'cooldown', 'skill-menu', 'trophy-room'].includes(id) || (window.Units && Units.unitOf(id) > 0)) { Journey.page = 'road'; Journey._focus = true; }
 });
+document.addEventListener('tkd:player-changed', () => { if (window.Journey) { Journey.page = 'kicks'; Journey.view = null; if (document.querySelector('#home-screen.active')) HomeHub.render(); } });
 
 const UnitGames = {
   // build the three unit sections once (the cards keep their own click handlers)
@@ -21225,29 +21273,11 @@ window.UnitGames = UnitGames;
   document.addEventListener('tkd:lang', () => { const scr = document.getElementById('games-screen'); scr?.querySelectorAll('.unit-lesson h3, .unit-test h3').forEach(h => { h.textContent = h.closest('.unit-lesson') ? TKD.t('The lesson', 'الدرس') : TKD.t('The test', 'الاختبار'); }); setTimeout(() => UnitGames.paint(), 60); });
 })();
 
-// ---------------------------------------------------------------- today's box: one small line
-(function compactDaily() {
-  const html = Mission.html.bind(Mission);
-  Mission.html = () => {
-    const full = html();
-    const L = Mission.list(), done = L.filter(m => m.done).length, d = Mission.data(), gs = TKD.gs();
-    const open = Mission._open ? ' open' : '';
-    const sum = `<summary class="daily-sum"><span>🔥 <b>${TKD.num(gs?.practiceStreak || 0)}</b></span><span>🎯 ${TKD.t('Missions', 'المهام')} <b>${TKD.num(done)}/${TKD.num(L.length)}</b></span>${d.chest ? '<span>🎉</span>' : `<button type="button" class="ds-gift${done === L.length ? ' is-ready' : ''}" aria-label="${TKD.t("Open today's gift", 'افتح هدية اليوم')}">🎁</button>`}<span class="ds-more">${TKD.t('today', 'اليوم')} ▾</span></summary>`;
-    return full.replace('<section class="daily-box"', `<details class="daily-fold"${open}>${sum}<section class="daily-box"`).replace(/<\/section>\s*$/, '</section></details>');
-  };
-  const mount = Mission.mount.bind(Mission);
-  Mission.mount = () => {
-    const old = document.querySelector('.jr-map .daily-fold');
-    if (old) { Mission._open = old.open; old.remove(); }          // drawn again from scratch (never nested)
-    mount();
-    // below the map, not above it (the map is what the child needs first)
-    const box = document.getElementById('mission-box'), fold = box?.closest('.daily-fold'), map = document.querySelector('.jr-map');
-    if (fold && map && fold.parentNode === map && map.lastElementChild !== fold) map.appendChild(fold);
-    if (fold && !fold.dataset.w) { fold.dataset.w = '1'; fold.addEventListener('toggle', () => { Mission._open = fold.open; }); }
-    // the gift opens straight from the small line
-    fold?.querySelector('.ds-gift')?.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); document.getElementById('daily-chest')?.click(); });
-  };
-})();
+// ---------------------------------------------------------------- today's box: removed
+// v69 (the supervisor): no daily missions and no daily gift on the map any more. The stars a child
+// already got from them stay theirs (Mission.bonusStars); the sticker album moved to the «العب» tab.
+Mission.mount = () => { document.querySelectorAll('.daily-fold, #mission-box').forEach(e => e.remove()); };
+Mission.check = () => {};
 
 // ---------------------------------------------------------------- phone: long panels fold away
 const PhoneFold = {
@@ -21307,8 +21337,8 @@ const Law = {
   shell(inner, back) {
     const r = this.root(); if (!r) return;
     r.innerHTML = `<h2>⚖️ ${TKD.t('The rules of sparring', 'قانون النزال')}</h2>${inner}
-      <div class="center-buttons">${back ? `<button type="button" class="btn" data-law-back>⬅️ ${TKD.t('Back to the list', 'العودة للقائمة')}</button>` : ''}
-        <button type="button" class="btn back-btn" data-law-road>← ${TKD.t('Back to my road', 'ارجع إلى الطريق')}</button></div>`;
+      <div class="center-buttons">${back ? `<button type="button" class="btn" data-law-back>${TKD.ar ? '➡️' : '⬅️'} ${TKD.t('Back to the list', 'العودة للقائمة')}</button>` : ''}
+        <button type="button" class="btn back-btn" data-law-road>${TKD.ar ? '→' : '←'} ${TKD.t('Back to my road', 'ارجع إلى الطريق')}</button></div>`;
     r.querySelector('[data-law-back]')?.addEventListener('click', () => { this.sfx('click'); back(); });
     r.querySelector('[data-law-road]').addEventListener('click', () => switchScreen('home'));
     this.wireSay(r);
