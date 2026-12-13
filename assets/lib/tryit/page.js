@@ -284,8 +284,9 @@
           if (!this.go) { this.draw(v, m, W, H); const hudEl = this.$('#ty-hud'); const html = hud.map(([c, x]) => `<span class="${c}">${TKD.esc(x)}</span>`).join(''); if (hudEl && hudEl.dataset.h !== html) { hudEl.dataset.h = html; hudEl.innerHTML = html; } return; }
         }
         if (an.final === null && !an.landed) {
-          const hs = CV.KickAnalyzer.handState(m);
-          hud.push([hs === 'ok' ? 'ok' : hs === 'nohand' ? 'warn' : 'bad', { ok: T('Hand up, fist closed ✓', 'اليد مرفوعة والقبضة مغلقة ✓'), nohand: T('Hand not seen (not counted against you)', 'اليد غير ظاهرة (لا تُحسب عليك)'),
+          // v69.2: the hand counts in the ready stance only, so it is shown only until the kick starts
+          const hs = an.phase === 'P0' ? CV.KickAnalyzer.handState(m) : null;
+          if (hs) hud.push([hs === 'ok' ? 'ok' : hs === 'nohand' ? 'warn' : 'bad', { ok: T('Hand up, fist closed ✓', 'اليد مرفوعة والقبضة مغلقة ✓'), nohand: T('Hand not seen (not counted against you)', 'اليد غير ظاهرة (لا تُحسب عليك)'),
             open: T('Close your fist!', 'أغلق قبضتك!'), low: T('Raise your fist above the chest!', 'ارفع قبضتك فوق الصدر!') }[hs]]);
           an.update(m);
           if (an.note) { this.noteUntil = now + 2200; an.note = ''; }
@@ -351,7 +352,7 @@
     itemWhy(it, f) {
       const v = it.value === null || it.value === undefined ? null : Math.round(it.value), deg = (x) => `${N(Math.round(x))}°`;
       const name = { up_knee: T('The knee while the leg goes up', 'الركبة والقدم ترتفع'), down_knee: T('The knee while the leg comes down', 'الركبة والقدم تنزل'), c_knee: T('Folding the leg before the extension', 'ثني القدم قبل المدّ'), p_knee: T('Knee angle at full extension', 'زاوية الركبة عند تمام المدّ'), r_knee: T('The knee after the kick', 'الركبة بعد الركلة'),
-        support: T('The standing knee (average)', 'ركبة قدم الارتكاز (المتوسط)'), pivot: T('The standing foot\'s turn at the extension', 'لفّة قدم الارتكاز عند المدّ'), stance: T('Ready stance', 'وقفة الاستعداد'), guard: T('Guard and fist (the whole movement)', 'الحراسة والقبضة (طوال الحركة)') }[it.key];
+        support: T('The standing knee (average)', 'ركبة قدم الارتكاز (المتوسط)'), pivot: T('The standing foot\'s turn at the extension', 'لفّة قدم الارتكاز عند المدّ'), stance: T('Ready stance', 'وقفة الاستعداد'), guard: T('Guard and fist (in the ready stance)', 'الحراسة والقبضة (في وقفة الاستعداد)') }[it.key];
       let why = '';
       if (it.status === 'ok') why = T('Correct.', 'سليم.');
       else if (it.status === 'not_folded') why = T('The leg was not folded before extending. Lift the thigh and bend the knee first.', 'لم تُثنَ القدم قبل المدّ. ارفع الفخذ واثنِ الركبة أولًا.');
@@ -369,8 +370,8 @@
       else if (it.key === 'stance') why = T('No ready stance was seen before the kick.', 'لم نرَ وقفة استعداد قبل الركلة.');
       else if (it.key === 'guard') {
         const p = (x) => `${N(Math.round(x * 100))}٪`;
-        why = it.status === 'too_short' ? T('The movement was too short to judge the hand.', 'الحركة أقصر من أن نحكم على اليد.')
-          : it.status === 'not_seen' ? T(`The camera did not see your hand enough (${p(it.cover)} of the movement). Keep your hand in front of the camera.`, `لم ترَ الكاميرا يدك كفاية (${p(it.cover)} من الحركة). أبقِ يدك أمام الكاميرا.`)
+        why = it.status === 'too_short' ? T('The ready stance was too short to judge the hand.', 'وقفة الاستعداد كانت أقصر من أن نحكم على اليد.')
+          : it.status === 'not_seen' ? T(`The camera did not see your hand enough (${p(it.cover)} of the ready stance). Keep your hand in front of the camera.`, `لم ترَ الكاميرا يدك كفاية (${p(it.cover)} من وقفة الاستعداد). أبقِ يدك أمام الكاميرا.`)
           : T(`Hand up and closed in only ${p(it.ratio)} of the pictures (88% needed). ${it.lowPct > it.openPct ? 'The fist dropped below the chest.' : 'The hand was open.'}`,
               `اليد مرفوعة ومغلقة في ${p(it.ratio)} فقط من الصور (المطلوب ٨٨٪). ${it.lowPct > it.openPct ? 'القبضة نزلت تحت الصدر.' : 'اليد كانت مفتوحة.'}`);
       }

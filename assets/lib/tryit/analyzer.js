@@ -146,7 +146,8 @@
     return { key: 'stance', group: 'Guard & fist', max: STANCE_PTS, got, lost: STANCE_PTS - got, status: stanceOk ? 'ok' : 'no_stance' };
   }
   // STRICT but fair: in the frames where the camera SEES the hand it must be above the chest AND closed;
-  // unseen frames are neutral, but the hand must be seen in at least GUARD_MIN_SEEN of the movement
+  // unseen frames are neutral, but the hand must be seen in at least GUARD_MIN_SEEN of the frames.
+  // v69.2 (Rana): only the ready stance counts — the frames before the kick starts, not the kick itself
   function guardItem(h) {
     const n = h.total, cnt = h.cnt, seen = cnt.ok + cnt.open + cnt.low;
     const ratio = seen ? cnt.ok / seen : 0.0, cover = n ? seen / n : 0.0;
@@ -253,7 +254,7 @@
         this.side = tk; this.phase = 'P1'; this.t_start = t; this.note = ''; this.stance_seen = this.armed;
       }
 
-      this._trackHand(m, t);                                  // every frame from the stance until landing
+      // v69.2 (Rana): the hand is judged in the ready stance only (above) — not while the leg kicks
       const leg = m[this.side], other = m[this.side === 'R' ? 'L' : 'R'];
       const rec = { t, knee: leg.knee, thigh: leg.thigh, shin: leg.shin, hip: leg.hip, height: leg.height, lean: m.lean, grounded: leg.grounded, support: other.knee };
       if (K.LAND_HOLD) {
