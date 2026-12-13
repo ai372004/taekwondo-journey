@@ -26,6 +26,17 @@
   const GUARD_PTS = 5, STANCE_PTS = 5;
   const GUARD_STRICT = 0.88, GUARD_MIN_SEEN = 0.25, GUARD_MIN_FRAMES = 5, HAND_SMOOTH = 5;
   const KEYS = ['knee', 'thigh', 'shin', 'hip', 'height', 'lean'];
+  // v69.4 (Rana): «not the required kick» → the score is 0. Each kick has its own sign, and only a clear
+  // miss of it counts (an untidy kick of the right kind just loses its steps' points). On the club's and the
+  // lessons' videos, the leg well up: Ap / Bik fold the knee to 41–81°, Naeryo keeps it at 139° or more;
+  // the standing foot turns 80–91° in Ap Chagi and 143–148° in Bik Chagi.
+  const WRONG_FOLD = 125;         // Ap / Bik fold the knee below this before or after the extension (a straight leg = Naeryo)
+  const WRONG_BEND = 110;         // Naeryo: a knee folded below this going up or coming down = a snap kick (Ap / Bik)
+  const WRONG_PIVOT_LOW = 100;    // Bik turns the standing foot at least this much (less = Ap)
+  const WRONG_PIVOT_HIGH = 120;   // Ap turns it no more than this (more = Bik)
+  const WRONG_SIDE_REACH = 0.4;   // the foot's turn is judged only when the kick is seen from the side: the kicking
+                                  // foot this many leg lengths away from the standing one (from the front it stays close)
+  const KNEE_REAL_MIN = 30.0;     // a knee can't fold tighter than this: a smaller angle is the tracker's mistake
 
   // ---- per kick
   const KICKS = {
@@ -38,6 +49,10 @@
       // the experts' form: ready 1 · knee lift 1 · extension 6 · pull back 1 · back to the ready stance 1
       CHAMBER_PTS: 10,
       CHAMBER_VALID_MAX: 120.0,
+      // v69.4: as in Bik Chagi, the foot has landed only when it stays down this long — a fast leg the tracker
+      // loses for a moment must not end the kick early (the standing foot's turn, after it, tells a roundhouse)
+      LAND_HOLD: 0.45,
+      FOOT_RATIO: 0.2,          // v69.4: the standing foot's turn is measured too, only to tell a roundhouse (not scored)
       OPEN_UP: ['p_knee', 'r_knee', 'support'],
       REFERENCE: { p_knee: [100, 180], r_knee: [30, 180], support: [164, 180] },
       WEIGHTS: [['p_knee', 'Peak', 60, 30], ['r_knee', 'Retract', 10, 30], ['support', 'Support leg', 10, 40]],
@@ -69,6 +84,7 @@
       // the whip is fast: in a blurred picture the tracker loses the leg and shows both feet down
       // for a moment. The foot has landed only when it stays down this long (seconds).
       LAND_HOLD: 0.45,
+      PIVOT: true,              // the standing foot's turn is one of the steps (scored)
       FOOT_RATIO: 0.2,          // a foot seen from the side (heel → toes) is about this share of the leg length
       OPEN_UP: ['p_knee', 'r_knee', 'support', 'pivot'],
       // pivot = how far the standing foot has turned away from the target at the extension, in degrees:
@@ -168,7 +184,7 @@
   // The phase machine for one kick.
   //   Ap Chagi : P0 stance → P1/P2 chamber → P3/P4 snap + impact → P5–P7 retract, landing
   //   Naeryo   : P0 stance → P1 lift and extend the leg (peak) → landing
-  //   Bik Chagi: the Ap Chagi machine (K.SNAP), a landing that must last (K.LAND_HOLD), and the pivot
+  //   Bik Chagi: the Ap Chagi machine (K.SNAP), a landing that must last (K.LAND_HOLD, Ap Chagi too since v69.4), and the pivot (K.PIVOT)
   // Nothing is scored in update(): the score is calculated by finalizeNow().
   // =====================================================================
   class KickAnalyzer {
@@ -257,10 +273,14 @@
       // v69.2 (Rana): the hand is judged in the ready stance only (above) — not while the leg kicks
       const leg = m[this.side], other = m[this.side === 'R' ? 'L' : 'R'];
       const rec = { t, knee: leg.knee, thigh: leg.thigh, shin: leg.shin, hip: leg.hip, height: leg.height, lean: m.lean, grounded: leg.grounded, support: other.knee };
-      if (K.LAND_HOLD) {
-        // how far the standing foot points along the kick (+ = the toes at the target, − = the heel at the target)
+      if (K.SNAP) {
+        // how far the standing foot points along the kick (+ = the toes at the target, − = the heel at the target):
+        // scored in Bik Chagi; in Ap Chagi it only tells a roundhouse (v69.4)
         const fx = other.footx, rc = leg.reach;
         rec.pivot = fx === null || fx === undefined || !rc ? null : fx * Math.sign(rc);
+        rec.reach = rc === null || rc === undefined ? null : Math.abs(rc);
+      }
+      if (K.LAND_HOLD) {
         if (leg.grounded && leg.thigh < 40) {
           // the foot looks down: a landing only if it stays down; otherwise the tracker lost a fast leg
           if (this.down_t === null) this.down_t = t;
@@ -269,7 +289,7 @@
       }
       this.kick_n += 1;
       this.support_sum += other.knee;
-      this.trace.push({ t: t - this.t_start, knee: leg.knee, thigh: leg.thigh, support: other.knee, phase: this.phase });
+      this.trace.push({ t: t - this.t_start, knee: leg.knee, thigh: leg.thigh, support: other.knee, phase: this.phase, grounded: leg.grounded });
 
       if (t - this.t_start > MAX_KICK_SECONDS) { this._softReset('too_long'); return; }
 
@@ -345,7 +365,7 @@
       this.peak.knee = ks[i];
       this.t_peak = this.snap[i].t;
       if (this.K.SNAP) this.post = this.snap.slice(i);
-      if (this.K.LAND_HOLD) this.peak.pivot = windowMedian(this.snap, i, 'pivot', 2);
+      if (this.K.SNAP) this.peak.pivot = windowMedian(this.snap, i, 'pivot', 2);
     }
     // the standing foot's turn, in degrees (null = the foot was not seen): from the extension on, for as
     // long as the leg is still up (the foot finishes its turn in the whip and keeps it through the pull-back)
@@ -394,10 +414,50 @@
     _movementCheck() {
       return this._liftCount() >= 2 ? [{ key: 'extra_move', points: this.K.PEN_EXTRA_MOVE }] : [];
     }
+    // v69.4 (Rana): is this the required kick at all? [] = yes; otherwise why not (the score is then 0)
+    _wrongKick(hasPeak, pivotDeg) {
+      const K = this.K, out = [];
+      if (!K.SNAP) {
+        // Naeryo is a straight leg: a knee held folded (like a chamber or a pull-back) while the leg is well up is
+        // a front or roundhouse kick. Held = BEND_MIN_FRAMES pictures in a row; the tracker's impossible angles
+        // and a knee that bends as the foot lands (the leg low) don't count.
+        const N = K.BEND_MIN_FRAMES; let worst = null, run = [];
+        const flush = () => { for (let i = 0; i + N <= run.length; i++) { const v = Math.max(...run.slice(i, i + N)); worst = worst === null ? v : Math.min(worst, v); } run = []; };
+        for (const f of this.snap) { if (!f.grounded && f.thigh >= KICK_MIN_THIGH && f.knee >= KNEE_REAL_MIN) run.push(f.knee); else flush(); }
+        flush();
+        if (worst !== null && worst < WRONG_BEND) out.push({ key: 'folded', value: worst });
+        return out;
+      }
+      if (!hasPeak) return out;
+      // Ap / Bik fold the knee before the extension or after it: a leg that stayed straight is an axe kick.
+      // Folded = at least two pictures in a row with the leg well up (the tracker's impossible angles and a knee
+      // that bends as the foot lands don't count).
+      let run = 0, folded = false;
+      for (const f of this.trace) {
+        run = !f.grounded && f.thigh >= KICK_MIN_THIGH && f.knee >= KNEE_REAL_MIN && f.knee <= WRONG_FOLD ? run + 1 : 0;
+        if (run >= 2) { folded = true; break; }
+      }
+      if (!folded) out.push({ key: 'no_fold' });
+      // the standing foot: Bik turns it (the heel to the target), Ap hardly does. Not seen, or the kick seen
+      // from the front (the foot's turn can't be read then) = not judged.
+      if (pivotDeg !== null && this._sideView()) {
+        if (K.PIVOT && pivotDeg < WRONG_PIVOT_LOW) out.push({ key: 'no_pivot', value: pivotDeg });
+        if (!K.PIVOT && pivotDeg > WRONG_PIVOT_HIGH) out.push({ key: 'pivot', value: pivotDeg });
+      }
+      return out;
+    }
+    // seen from the side: at the extension the kicking foot went far from the standing one (from the front it stays close)
+    _sideView() {
+      const top = this.post.length ? Math.max(...this.post.map(f => f.thigh)) : 0;
+      const r = this.post.filter(f => f.thigh >= top - 40 && !(f.grounded && f.thigh < 40)).map(f => f.reach).filter(x => x !== null && x !== undefined);
+      return r.length > 0 && Math.max(...r) >= WRONG_SIDE_REACH;
+    }
     // the button "Calculate score": returns { ok, reason }
     finalizeNow() {
       if (this.final !== null) return { ok: true };
       if (this.phase === 'P0') return { ok: false, reason: this.armed ? 'not_started' : 'no_stance' };
+      // v69.4: the video ended while the foot was down, before the landing hold was over: it has landed
+      const downAtEnd = this.K.LAND_HOLD && !this.landed && this.down_t !== null;
       if (this.phase === 'P1') {
         if (!this.rise.length) return { ok: false, reason: 'no_data' };
         if (!this.K.SNAP) { if (!Object.keys(this.peak).length) { this.snap = this.rise.slice(); this._closePeak(); } }
@@ -408,6 +468,7 @@
         }
       }
       if (this.K.SNAP && this.phase === 'P3') { if (this.snap.length) this._closePeak(); this.phase = 'P5'; }
+      if (downAtEnd) this._markLanded(this.down_t);
       this._finalize(this.t_land !== null ? this.t_land : this.last_t);
       return { ok: true };
     }
@@ -430,7 +491,8 @@
         items.push(rangeItem(K, 'down_knee', 'Down', K.DOWN_PTS, tol, sv.down, lo, 180, true));
       }
       // back to the ready stance: the foot came down, on a straight standing leg
-      const vals = { p_knee: hasPeak ? pk.knee : null, r_knee: rKnee, support: this.landed ? this.support_sum / n : null, pivot: hasPeak && K.LAND_HOLD ? this._pivotAngle() : null };
+      const pivotDeg = hasPeak && K.SNAP ? this._pivotAngle() : null;
+      const vals = { p_knee: hasPeak ? pk.knee : null, r_knee: rKnee, support: this.landed ? this.support_sum / n : null, pivot: K.PIVOT ? pivotDeg : null };
       for (const [key, group, pts, tol0] of K.WEIGHTS) {
         let [lo, hi] = p[key]; lo = lo - flex; if (!K.OPEN_UP.includes(key)) hi = hi + flex;
         const tol = tol0 === null ? null : tol0 * (1 + flex / 30.0);       // the points also fade out more slowly
@@ -447,13 +509,14 @@
 
       const base = items.reduce((a, i) => a + i.got, 0);
       const pens = K.SNAP ? [] : this._movementCheck();
-      const total = Math.max(0.0, base - pens.reduce((a, x) => a + x.points, 0));
+      const wrong = this._wrongKick(hasPeak, pivotDeg);     // not the required kick: 0
+      const total = wrong.length ? 0.0 : Math.max(0.0, base - pens.reduce((a, x) => a + x.points, 0));
       const groups = K.GROUP_ORDER.map(g => { const gi = items.filter(i => i.group === g);
         return { id: g, name: GROUP_TITLES[g], got: gi.reduce((a, i) => a + i.got, 0), max: gi.reduce((a, i) => a + i.max, 0), ok: gi.length > 0 && gi.every(i => i.lost < 0.5), items: gi }; });
       const biggest = items[argmaxBy(items.map((_, j) => j), j => items[j].lost)];
       const tC = this.t_chamber !== null ? this.t_chamber : tEnd, tP = this.t_peak !== null ? this.t_peak : tEnd;
       this.t_end = tEnd;
-      this.final = { kick: this.kick, total, base, grade: gradeLabel(total), items, groups, biggest, penalties: pens, side: this.side, flex,
+      this.final = { kick: this.kick, total, base, grade: gradeLabel(total), items, groups, biggest, penalties: pens, wrong, pivot: pivotDeg, side: this.side, flex,
         trace: this.trace.slice(), marks: { chamber: tC - this.t_start, peak: tP - this.t_start, end: tEnd - this.t_start } };
     }
   }
@@ -534,7 +597,7 @@
     const K = KICKS[kick] || KICKS.apchagi, side = m.R.thigh >= m.L.thigh ? 'R' : 'L';
     const leg = m[side], knee = leg.knee, thigh = leg.thigh, kicking = !leg.grounded && thigh > THIGH_START, stol = flex;
     const kLo = K.REFERENCE.p_knee[0];
-    if (K.LAND_HOLD && step === 2) {
+    if (K.PIVOT && step === 2) {
       // Bik Chagi: extended AND the standing foot turned
       const o = m[side === 'R' ? 'L' : 'R'], pv = o.footx === null || o.footx === undefined || !leg.reach ? null
         : Math.acos(Math.max(-1.0, Math.min(1.0, o.footx * Math.sign(leg.reach) / K.FOOT_RATIO))) * 180 / Math.PI;
@@ -553,7 +616,7 @@
     if (thigh > THIGH_START && rLo - stol <= knee && knee <= K.CHAMBER_VALID_MAX) state.seen = true;
     const seen = !!state.seen;
     let down = seen && leg.grounded && thigh < 40;
-    if (K.LAND_HOLD) {
+    if (K.PIVOT) {
       // Bik Chagi: the foot must STAY down (a blurred whip shows both feet down for a moment)
       if (!down) state.down_t = null; else if (state.down_t === null || state.down_t === undefined) state.down_t = m.t;
       down = down && m.t - state.down_t >= K.LAND_HOLD;
@@ -563,7 +626,7 @@
   }
 
   const api = { KICKS, GROUP_TITLES, KickAnalyzer, Smoother, measure, buildLeg, checkFist, stepCheck, poseOk, PL,
-    calculateAngle, angleFromDown, gradeLabel, clamp01, rangeCloseness, median, CONST: { VIS_MIN, GUARD_LINE, HAND_NEAR, THIGH_START, FOOT_DOWN, STANCE_PTS, GUARD_PTS, GUARD_STRICT, GUARD_MIN_SEEN } };
+    calculateAngle, angleFromDown, gradeLabel, clamp01, rangeCloseness, median, CONST: { VIS_MIN, GUARD_LINE, HAND_NEAR, THIGH_START, FOOT_DOWN, STANCE_PTS, GUARD_PTS, GUARD_STRICT, GUARD_MIN_SEEN, WRONG_FOLD, WRONG_BEND, WRONG_PIVOT_LOW, WRONG_PIVOT_HIGH, WRONG_SIDE_REACH, KNEE_REAL_MIN } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.TryItCV = api;
 })(typeof window !== 'undefined' ? window : globalThis);

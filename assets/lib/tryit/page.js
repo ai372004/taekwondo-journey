@@ -383,6 +383,20 @@
       const g = GRADE[f.grade];
       const pens = f.penalties || [];
       const penWhy = (p) => ({ extra_move: T('The leg went up more than once before landing. One straight lift, then down.', 'ارتفعت القدم أكثر من مرة قبل النزول. المطلوب رفعة واحدة مفرودة ثم نزول.') }[p.key]);
+      // v69.4: not the required kick at all → 0, and why (the steps' own score is still shown)
+      const wrong = f.wrong || [], name = TKD.esc(this.kickName(f.kick));
+      const wrongWhy = (w) => ({
+        folded: T(`The knee folded while the leg went up or came down: this looks like a front or roundhouse kick, not ${name}.`, `انثنت الركبة والقدم ترتفع أو تنزل: تبدو هذه أب تشاجي أو بيك تشاجي، وليست ${name}.`),
+        no_fold: T(`The knee did not bend before or after the kick: this looks like Naeryo Chagi, not ${name}.`, `لم تنثنِ الركبة قبل المدّ ولا بعده: تبدو هذه نارو تشاجي، وليست ${name}.`),
+        no_pivot: T(`The standing foot did not turn: this looks like Ap Chagi, not ${name}.`, `لم تلفّ قدم الارتكاز: تبدو هذه أب تشاجي، وليست ${name}.`),
+        pivot: T(`The standing foot turned a lot: this looks like Bik Chagi, not ${name}.`, `لفّت قدم الارتكاز كثيرًا: تبدو هذه بيك تشاجي، وليست ${name}.`) }[w.key]);
+      // …and what was measured, for the coach
+      const C = CV.CONST, deg = (x) => `${N(Math.round(x))}°`;
+      const wrongSeen = (w) => ({
+        folded: T(`The knee stayed at ${deg(w.value)} for three pictures with the leg up (a straight leg stays above ${deg(C.WRONG_BEND)}).`, `بقيت الركبة ${deg(w.value)} ثلاث صور والقدم مرفوعة (الرجل المفرودة تبقى فوق ${deg(C.WRONG_BEND)}).`),
+        no_fold: T(`The knee never went below ${deg(C.WRONG_FOLD)} with the leg up.`, `لم تنزل زاوية الركبة تحت ${deg(C.WRONG_FOLD)} والقدم مرفوعة.`),
+        no_pivot: T(`The standing foot turned ${deg(w.value)} (less than ${deg(C.WRONG_PIVOT_LOW)}).`, `لفّة قدم الارتكاز ${deg(w.value)} (أقل من ${deg(C.WRONG_PIVOT_LOW)}).`),
+        pivot: T(`The standing foot turned ${deg(w.value)} (more than ${deg(C.WRONG_PIVOT_HIGH)}).`, `لفّة قدم الارتكاز ${deg(w.value)} (أكثر من ${deg(C.WRONG_PIVOT_HIGH)}).`) }[w.key]);
       const lostBy = { stance: T('the ready stance', 'وقفة الاستعداد'), guard: T('the hand (guard / fist)', 'اليد (الحراسة / القبضة)') };
       const lines = f.groups.map(G => {
         const title = TKD.ar ? G.name.ar : G.name.en;
@@ -393,11 +407,12 @@
       box.hidden = false;
       box.innerHTML = `<div class="ty-score"><div class="ty-ring" style="--p:${Math.round(f.total)}"><b>${S(f.total)}</b><small>/ ${N(10)}</small></div>
           <div><h3>${T(g[0], g[1])}</h3><p>${TKD.esc(this.kickName(f.kick))}</p></div></div>
-        ${pens.length ? `<div class="ty-pens"><b>⚠️ ${T('Taken off the total', 'خصم من المجموع')}</b>${pens.map(p => `<p>❌ ${T(`${S(p.points)} off: `, p.points === 20 ? 'خصم درجتين: ' : `خصم ${S(p.points)} درجة: `)}${penWhy(p)}</p>`).join('')}
+        ${wrong.length ? `<div class="ty-pens ty-wrong"><b>⚠️ ${T('Not the required movement — the score is 0', 'ليست الحركة المطلوبة — الدرجة صفر')}</b>${wrong.map(w => `<p>❌ ${wrongWhy(w)}</p>`).join('')}${pens.map(p => `<p>❌ ${penWhy(p)}</p>`).join('')}
+          <small>${T('The steps alone', 'درجة الخطوات وحدها')}: ${S(f.base)} / ${N(10)}</small></div>` : pens.length ? `<div class="ty-pens"><b>⚠️ ${T('Taken off the total', 'خصم من المجموع')}</b>${pens.map(p => `<p>❌ ${T(`${S(p.points)} off: `, p.points === 20 ? 'خصم درجتين: ' : `خصم ${S(p.points)} درجة: `)}${penWhy(p)}</p>`).join('')}
           <small>${T('Score before the penalty', 'الدرجة قبل الخصم')}: ${S(f.base)} / ${N(10)}</small></div>` : ''}
         <ul class="ty-lines">${lines}</ul>
         <div class="ty-groups">${f.groups.map(G => `<div><small>${TKD.esc(TKD.ar ? G.name.ar : G.name.en)}</small><b>${S(G.got)}<i>/${S(G.max)}</i></b></div>`).join('')}</div>
-        <details class="ty-det"><summary>${T('Details for the coach', 'تفاصيل للمدرّب')}</summary><ul>${f.items.map(it => { const x = this.itemWhy(it, f);
+        <details class="ty-det"><summary>${T('Details for the coach', 'تفاصيل للمدرّب')}</summary><ul>${wrong.map(w => `<li><b>${T('Not the required movement', 'ليست الحركة المطلوبة')}</b><p>${TKD.esc(wrongSeen(w))}</p></li>`).join('')}${f.items.map(it => { const x = this.itemWhy(it, f);
           return `<li><b>${TKD.esc(x.name)}</b> <span>${S(it.got)} / ${S(it.max)}</span><p>${TKD.esc(x.why)}</p></li>`; }).join('')}</ul></details>
         <button type="button" class="btn btn-success" id="ty-retry">🔄 ${T('Try again', 'حاول مرة أخرى')}</button>`;
       box.querySelector('#ty-retry').addEventListener('click', () => { if (this.live && this.running) { this.resetRun(); this.showResult(null); } else { this.stop(); this.render(); } });
