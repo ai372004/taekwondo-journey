@@ -3,6 +3,9 @@
 // Python (Streamlit + MediaPipe) apps: AP CHAGI (analyzer v14) and NAERYO CHAGI.
 // Pure JavaScript, no DOM in here: the same numbers in → the same score out as the Python
 // (checked by scratch tests that run the Python analyzer on the same measurements).
+// v69.2 (Rana, from the experts' form): every kick is out of 10 like the form — the points below are in
+// tenths (100 = 10/10) and page.js shows them divided by 10. The phase machine is still the club's;
+// the points, and Naeryo's steps (up straight 3, down straight 5), now follow the form, not the Python.
 // BIK CHAGI has no Python: it is built here on the Ap Chagi machine (the same five steps, the
 // same limits) plus what makes it Bik Chagi — the standing foot turns (the heel to the target).
 // What a frame is: m = { t, R: leg, L: leg, lean, fist, guard_fist, hands_n }
@@ -32,30 +35,36 @@
       RETR_DROP: 15.0,          // knee closing this much below its maximum = retraction started
       CHAMBER_FOLD: 160.0,      // chamber = the lifted knee went below this angle (any bend counts)
       RETRACT_FOLD: 150.0,      // retract = after the peak the knee must bend back below this angle
-      CHAMBER_PTS: 26,
+      // the experts' form: ready 1 · knee lift 1 · extension 6 · pull back 1 · back to the ready stance 1
+      CHAMBER_PTS: 10,
       CHAMBER_VALID_MAX: 120.0,
       OPEN_UP: ['p_knee', 'r_knee', 'support'],
       REFERENCE: { p_knee: [100, 180], r_knee: [30, 180], support: [164, 180] },
-      WEIGHTS: [['p_knee', 'Peak', 24, 30], ['r_knee', 'Retract', 24, 30], ['support', 'Support leg', 16, 40]],
-      GROUP_ORDER: ['Chamber', 'Peak', 'Retract', 'Support leg', 'Guard & fist']
+      WEIGHTS: [['p_knee', 'Peak', 60, 30], ['r_knee', 'Retract', 10, 30], ['support', 'Support leg', 10, 40]],
+      GROUP_ORDER: ['Guard & fist', 'Chamber', 'Peak', 'Retract', 'Support leg']
     },
     narochagi: {
       version: 14,
       STRAIGHT_KNEE: 145.0,     // while the leg is lifted the knee must stay at this angle or more
       BEND_MIN_FRAMES: 3,
       LIFT_REPEAT_DROP: 25.0,   // the leg coming down this much and going up again = a second lift
-      PEN_BEND_BEFORE: 30, PEN_BEND_AFTER: 30, PEN_NO_EXTEND: 30, PEN_EXTRA_MOVE: 30,
-      OPEN_UP: ['p_knee', 'support'],
-      REFERENCE: { p_knee: [100, 180], support: [164, 180] },
-      WEIGHTS: [['p_knee', 'Peak', 54, 30], ['support', 'Support leg', 36, 40]],
-      GROUP_ORDER: ['Peak', 'Support leg', 'Guard & fist']
+      // the experts' form: ready 1 · the leg goes up straight 3 · it comes down straight 5 · back to the ready stance 1.
+      // A bent knee loses points inside its own step, as much as it bent (the worst bend held for BEND_MIN_FRAMES
+      // pictures: 145° or more = all the points, nothing left at 115°). Lifting twice: 2 off the total.
+      UP_PTS: 30, DOWN_PTS: 50, STRAIGHT_TOL: 30,
+      PEN_EXTRA_MOVE: 20,
+      OPEN_UP: ['up_knee', 'down_knee', 'support'],
+      REFERENCE: { p_knee: [100, 180], support: [164, 180] },     // p_knee: the step-by-step mode's «extend» check (not scored)
+      WEIGHTS: [['support', 'Support leg', 10, 40]],
+      GROUP_ORDER: ['Guard & fist', 'Lift', 'Down', 'Support leg']
     },
     // Bik Chagi (the roundhouse): the Ap Chagi steps and limits, the points shared with one more
     // check — the standing foot must turn. Not from the club's Python (they wrote none for it).
     bakchagi3: {
       version: 1, SNAP: true,
       EXT_RISE: 20.0, RETR_DROP: 15.0, CHAMBER_FOLD: 160.0, RETRACT_FOLD: 150.0,
-      CHAMBER_PTS: 22,
+      // the experts' form: ready 1 · knee lift 1 · standing foot turn 1 · extension 4 · pull back 2 · back to the ready stance 1
+      CHAMBER_PTS: 10,
       CHAMBER_VALID_MAX: 120.0,
       // the whip is fast: in a blurred picture the tracker loses the leg and shows both feet down
       // for a moment. The foot has landed only when it stays down this long (seconds).
@@ -67,8 +76,8 @@
       // Taught: about 135. Asked for: 110 or more (a front kick's small turn, about 85 on the club's own
       // Ap Chagi video, is not enough); the points fade out down to 70.
       REFERENCE: { p_knee: [100, 180], r_knee: [30, 180], support: [164, 180], pivot: [110, 180] },
-      WEIGHTS: [['pivot', 'Pivot', 14, 40], ['p_knee', 'Peak', 22, 30], ['r_knee', 'Retract', 20, 30], ['support', 'Support leg', 12, 40]],
-      GROUP_ORDER: ['Chamber', 'Pivot', 'Peak', 'Retract', 'Support leg', 'Guard & fist']
+      WEIGHTS: [['pivot', 'Pivot', 10, 40], ['p_knee', 'Peak', 40, 30], ['r_knee', 'Retract', 20, 30], ['support', 'Support leg', 10, 40]],
+      GROUP_ORDER: ['Guard & fist', 'Chamber', 'Pivot', 'Peak', 'Retract', 'Support leg']
     }
   };
   // the steps as the club names them on screen
@@ -76,6 +85,8 @@
     'Chamber': { ar: 'رفع الركبة', en: 'Knee lift' },
     'Pivot': { ar: 'لفّ قدم الارتكاز', en: 'Turning the standing foot' },
     'Peak': { ar: 'مد القدم للهدف', en: 'Extending to the target' },
+    'Lift': { ar: 'رفع القدم لأعلى', en: 'Raising the leg up' },
+    'Down': { ar: 'نزول القدم من أعلى لأسفل', en: 'Bringing the leg down' },
     'Retract': { ar: 'سحب القدم', en: 'Pulling the leg back' },
     'Support leg': { ar: 'العودة لوضع الاستعداد', en: 'Back to the ready stance' },
     'Guard & fist': { ar: 'وضع الاستعداد', en: 'Ready stance' }
@@ -355,24 +366,32 @@
       }
       return peaks + (mode === 'high' ? 1 : 0);
     }
-    // Naeryo = ONLY: ready stance → a straight leg goes up → it comes down. Anything else is a penalty.
-    _movementCheck() {
-      const K = this.K, fr = this.snap, lim = K.STRAIGHT_KNEE - this.flex, pens = [];
+    // Naeryo: how straight the leg stayed going up (to the top) and coming down (after it), in degrees.
+    // The worst bend that lasted BEND_MIN_FRAMES pictures in a row (one blurred picture is not a bend);
+    // null = the leg was never seen lifted on that side of the top.
+    _straightness() {
+      const fr = this.snap, N = this.K.BEND_MIN_FRAMES;
       const lifted = []; fr.forEach((f, j) => { if (!f.grounded && f.thigh > THIGH_START) lifted.push(j); });
-      const longestRun = (js) => { let best = 0, cur = 0, prev = null; for (const j of js) { cur = prev !== null && j === prev + 1 ? cur + 1 : 1; best = Math.max(best, cur); prev = j; } return best; };
-      const straight = lifted.filter(j => fr[j].knee >= lim);
-      if (lifted.length && !straight.length) pens.push({ key: 'no_extend', points: K.PEN_NO_EXTEND, lim });
-      else if (straight.length) {
-        const first = straight[0], last = straight[straight.length - 1];
-        const iTop = argmaxBy(fr.map((_, j) => j), j => fr[j].thigh);
-        const bent = lifted.filter(j => fr[j].knee < lim);
-        const before = bent.filter(j => j < first || (j < last && j < iTop));
-        const after = bent.filter(j => j > last || (j < last && j >= iTop));
-        if (longestRun(before) >= K.BEND_MIN_FRAMES) pens.push({ key: 'bend_before', points: K.PEN_BEND_BEFORE, lim });
-        if (longestRun(after) >= K.BEND_MIN_FRAMES) pens.push({ key: 'bend_after', points: K.PEN_BEND_AFTER, lim });
-      }
-      if (this._liftCount() >= 2) pens.push({ key: 'extra_move', points: K.PEN_EXTRA_MOVE, lim });
-      return pens;
+      if (!lifted.length) return { up: null, down: null };
+      const iTop = argmaxBy(fr.map((_, j) => j), j => fr[j].thigh);
+      const worst = (js) => {
+        if (!js.length) return null;
+        const runs = []; let cur = [];
+        for (const j of js) { if (cur.length && j !== cur[cur.length - 1] + 1) { runs.push(cur); cur = []; } cur.push(j); }
+        runs.push(cur);
+        let w = null;
+        for (const r of runs) {
+          const k = r.map(j => fr[j].knee);
+          if (k.length < N) { const v = Math.max(...k); w = w === null ? v : Math.min(w, v); continue; }
+          for (let i = 0; i + N <= k.length; i++) { const v = Math.max(...k.slice(i, i + N)); w = w === null ? v : Math.min(w, v); }
+        }
+        return w;
+      };
+      return { up: worst(lifted.filter(j => j <= iTop)), down: worst(lifted.filter(j => j > iTop)) };
+    }
+    // Naeryo = ONLY: ready stance → a straight leg goes up → it comes down. Going up twice: points off the total.
+    _movementCheck() {
+      return this._liftCount() >= 2 ? [{ key: 'extra_move', points: this.K.PEN_EXTRA_MOVE }] : [];
     }
     // the button "Calculate score": returns { ok, reason }
     finalizeNow() {
@@ -403,11 +422,18 @@
         items.push({ key: 'c_knee', group: 'Chamber', max: K.CHAMBER_PTS, got: ch ? K.CHAMBER_PTS : 0.0, lost: ch ? 0.0 : K.CHAMBER_PTS,
           value: ch ? this.chamber.knee : null, status: ch ? 'ok' : 'not_folded' });
       }
-      const vals = { p_knee: hasPeak ? pk.knee : null, r_knee: rKnee, support: this.support_sum / n, pivot: hasPeak && K.LAND_HOLD ? this._pivotAngle() : null };
+      if (!K.SNAP) {
+        // Naeryo: the leg going up straight, then coming down straight (the experts' form)
+        const sv = this._straightness(), lo = K.STRAIGHT_KNEE - flex, tol = K.STRAIGHT_TOL * (1 + flex / 30.0);
+        items.push(rangeItem(K, 'up_knee', 'Lift', K.UP_PTS, tol, sv.up, lo, 180, true));
+        items.push(rangeItem(K, 'down_knee', 'Down', K.DOWN_PTS, tol, sv.down, lo, 180, true));
+      }
+      // back to the ready stance: the foot came down, on a straight standing leg
+      const vals = { p_knee: hasPeak ? pk.knee : null, r_knee: rKnee, support: this.landed ? this.support_sum / n : null, pivot: hasPeak && K.LAND_HOLD ? this._pivotAngle() : null };
       for (const [key, group, pts, tol0] of K.WEIGHTS) {
         let [lo, hi] = p[key]; lo = lo - flex; if (!K.OPEN_UP.includes(key)) hi = hi + flex;
         const tol = tol0 === null ? null : tol0 * (1 + flex / 30.0);       // the points also fade out more slowly
-        const missing = ((key.startsWith('p_') || key === 'pivot') && !hasPeak) || (key === 'r_knee' && rKnee === null);
+        const missing = ((key.startsWith('p_') || key === 'pivot') && !hasPeak) || (key === 'r_knee' && rKnee === null) || (key === 'support' && !this.landed);
         if (key === 'r_knee' && rKnee !== null && rKnee > K.RETRACT_FOLD) {
           // the leg came down still straight: there was no retraction at all
           items.push({ key, group, max: pts, got: 0.0, lost: pts, value: rKnee, lo, hi, status: 'no_retract' });

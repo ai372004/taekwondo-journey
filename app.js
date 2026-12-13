@@ -906,7 +906,7 @@ function watchVideoLoading(video) {
 // Arabic or English voice, degrees and ranges in words)
 // v63.4 — the version a tester can read on the start screen and in Coach → Settings (bump it
 // together with CACHE_VERSION in sw.js)
-const APP_VERSION = '69.1';
+const APP_VERSION = '69.2';
 
 const SpeechVoice = {
   KEY: 'taekwondoJourneyVoice',
@@ -14513,7 +14513,7 @@ const DashboardSystem = {
           ${bar(this.t('Test', 'الاختبار'), m.quiz)}
           <p class="db-msub">${m.warm ? '🔥 ' : ''}${this.t(`${TKD.count(m.bonus, 'game', 'en')} passed`, `نجحت في ${TKD.count(m.bonus, 'game', 'ar')} إضافية`)}</p>
           ${(() => { const b = (TKD.read(`taekwondoJourneyTryIt:${playerId || 'guest'}`, {}) || {})[m.sk];   // v67.2: «جرّب بنفسك», the best score
-            return b ? `<p class="db-msub db-try">🎥 ${this.t('Try it yourself — best', 'جرّب بنفسك — أفضل درجة')}: <b>${TKD.num(Math.round(b))}</b> / ${TKD.num(100)}</p>` : ''; })()}
+            return b ? `<p class="db-msub db-try">🎥 ${this.t('Try it yourself — best', 'جرّب بنفسك — أفضل درجة')}: <b>${TKD.num(Math.round(b) / 10)}</b> / ${TKD.num(10)}</p>` : ''; })()}
         </div></div>`;
     }).join('')}${window.Law ? Law.cardHTML(playerId) : ''}</div>`;
   },
@@ -17038,7 +17038,7 @@ const Profile = {
         <span class="pf-kick-chip ${passed === games.length ? 'ok' : ''}">🎮 ${TKD.t('Games', 'الألعاب')} ${TKD.num(passed)} / ${TKD.num(games.length)}</span>
         ${tick(test, '📝', TKD.t('Test', 'الاختبار'))}
         <span class="pf-kick-chip">⭐ ${TKD.num(stars)}</span>
-        ${tryBest ? `<span class="pf-kick-chip">🎥 ${TKD.num(Math.round(tryBest))}</span>` : ''}</div></div>`;
+        ${tryBest ? `<span class="pf-kick-chip">🎥 ${TKD.num(Math.round(tryBest) / 10)} / ${TKD.num(10)}</span>` : ''}</div></div>`;
   },
   lawHTML(c) {
     if (!window.Law) return '';

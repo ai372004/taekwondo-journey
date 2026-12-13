@@ -1,13 +1,15 @@
 // =====================================================================
 // «جرّب بنفسك» 🎥 — the child kicks in front of the camera (or picks a video) and the club's
 // computer-vision analyzer (assets/lib/tryit/analyzer.js, ported from their Python) scores the
-// kick out of 100 and says which step went wrong. MediaPipe pose + hands run IN THE BROWSER:
+// kick out of 10 (the experts' form; the analyzer counts in tenths) and says which step went wrong. MediaPipe pose + hands run IN THE BROWSER:
 // the picture never leaves the device. Ap Chagi and Naeryo Chagi (the two kicks the club wrote)
 // and Bik Chagi (built here on the Ap Chagi analyzer, plus the standing foot's turn).
 // =====================================================================
 (function () {
   'use strict';
   const CV = window.TryItCV, T = (en, ar) => TKD.t(en, ar), N = (n) => (TKD.ar ? TKD.num(n) : String(n));
+  // v69.2: the analyzer counts in tenths (100 = 10/10): on screen everything is out of 10, one decimal
+  const S = (x) => N(Math.round(x) / 10);
   const BASE = 'assets/lib/mediapipe';
   const HAND_LINES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
   const ALL_KICKS = [
@@ -53,7 +55,7 @@
         : [[2, T('Lift the leg and extend it', 'ارفع القدم ومدّها')]];
       r.innerHTML = `
         <h2>🎥 ${T('Try it yourself', 'جرّب بنفسك')}</h2>
-        <p class="description">${T('Kick in front of the camera and get a score out of 100. Put the phone far enough to see your whole body, from head to feet, and stand sideways.', 'اركل أمام الكاميرا واحصل على درجة من ١٠٠. ضع الهاتف بعيدًا ليظهر جسمك كله من الرأس إلى القدمين، وقف بالجانب.')}</p>
+        <p class="description">${T('Kick in front of the camera and get a score out of 10. Put the phone far enough to see your whole body, from head to feet, and stand sideways.', 'اركل أمام الكاميرا واحصل على درجة من ١٠. ضع الهاتف بعيدًا ليظهر جسمك كله من الرأس إلى القدمين، وقف بالجانب.')}</p>
         <div class="ty-row" role="group" aria-label="${T('Kick', 'الركلة')}">
           ${KICKS.map(k => `<button type="button" class="ty-chip${k.id === this.kick ? ' on' : ''}" data-tykick="${k.id}">${TKD.esc(this.kickName(k.id))}</button>`).join('')}
         </div>
@@ -81,7 +83,7 @@
         </div>
         <div class="ty-acc" id="ty-acc" hidden><span>${T('Step accuracy', 'دقة الخطوة')}</span><div class="ty-bar"><i id="ty-acc-fill"></i></div><b id="ty-acc-n">0%</b></div>
         <div class="ty-result" id="ty-result" hidden></div>
-        <p class="ty-best" id="ty-best">${best ? `🏅 ${T('Your best', 'أفضل نتيجة لك')}: <b>${N(Math.round(best))}</b> / ${N(100)}` : ''}</p>
+        <p class="ty-best" id="ty-best">${best ? `🏅 ${T('Your best', 'أفضل نتيجة لك')}: <b>${S(best)}</b> / ${N(10)}` : ''}</p>
         <p class="ty-privacy">🔒 ${T('The camera stays on this device — nothing is recorded or sent.', 'الكاميرا تبقى على هذا الجهاز — لا شيء يُسجَّل أو يُرسَل.')}</p>
         <div class="center-buttons"><button type="button" class="btn back-btn" id="ty-back">← ${T('Back to my road', 'ارجع إلى الطريق')}</button></div>`;
       r.querySelectorAll('[data-tykick]').forEach(b => b.addEventListener('click', () => { this.stop(); this.kick = b.dataset.tykick; this.step = snapKick(this.kick) ? 1 : 2; this.render(); }));
@@ -348,7 +350,7 @@
     },
     itemWhy(it, f) {
       const v = it.value === null || it.value === undefined ? null : Math.round(it.value), deg = (x) => `${N(Math.round(x))}°`;
-      const name = { c_knee: T('Folding the leg before the extension', 'ثني القدم قبل المدّ'), p_knee: T('Knee angle at full extension', 'زاوية الركبة عند تمام المدّ'), r_knee: T('The knee after the kick', 'الركبة بعد الركلة'),
+      const name = { up_knee: T('The knee while the leg goes up', 'الركبة والقدم ترتفع'), down_knee: T('The knee while the leg comes down', 'الركبة والقدم تنزل'), c_knee: T('Folding the leg before the extension', 'ثني القدم قبل المدّ'), p_knee: T('Knee angle at full extension', 'زاوية الركبة عند تمام المدّ'), r_knee: T('The knee after the kick', 'الركبة بعد الركلة'),
         support: T('The standing knee (average)', 'ركبة قدم الارتكاز (المتوسط)'), pivot: T('The standing foot\'s turn at the extension', 'لفّة قدم الارتكاز عند المدّ'), stance: T('Ready stance', 'وقفة الاستعداد'), guard: T('Guard and fist (the whole movement)', 'الحراسة والقبضة (طوال الحركة)') }[it.key];
       let why = '';
       if (it.status === 'ok') why = T('Correct.', 'سليم.');
@@ -356,6 +358,9 @@
       else if (it.status === 'no_retract') why = T(`The leg did not come back folded after the kick (${deg(it.value)}). Bend the knee again before putting the foot down.`, `لم ترجع القدم مثنيّة بعد الركلة (${deg(it.value)}). اثنِ الركبة مرة أخرى قبل إنزال القدم.`);
       else if (it.key === 'pivot' && it.status === 'low') why = T(`${deg(it.value)}: the standing foot did not turn enough. Turn it until the heel points at the target (${deg(it.lo)} or more; the lesson says about 135°).`, `${deg(it.value)}: قدم الارتكاز لم تلفّ كفاية. لفّها حتى يتّجه الكعب إلى الهدف (${deg(it.lo)} أو أكثر، وفي الدرس حوالي ١٣٥°).`);
       else if (it.key === 'pivot' && it.status === 'not_measured') why = T('The standing foot was not seen well enough to measure its turn.', 'لم تظهر قدم الارتكاز جيدًا لقياس لفّتها.');
+      else if (it.key === 'support' && it.status === 'not_reached') why = T('The foot did not come back down to the ground.', 'لم تعد القدم إلى الأرض.');
+      else if (it.key === 'up_knee' && it.status === 'low') why = T(`${deg(it.value)}: the knee bent while the leg went up. Raise it straight (${deg(it.lo)} or more).`, `${deg(it.value)}: ثُنيت الركبة والقدم ترتفع. ارفعها مفرودة (${deg(it.lo)} أو أكثر).`);
+      else if (it.key === 'down_knee' && it.status === 'low') why = T(`${deg(it.value)}: the knee bent while the leg came down. Bring it down straight (${deg(it.lo)} or more).`, `${deg(it.value)}: ثُنيت الركبة والقدم تنزل. أنزلها مفرودة (${deg(it.lo)} أو أكثر).`);
       else if (it.status === 'not_reached') why = T('The movement did not get this far.', 'لم تصل الحركة إلى هذه النقطة.');
       else if (it.status === 'not_measured') why = T('Could not be measured (the body was not seen well enough).', 'تعذّر القياس (لم يظهر الجسم جيدًا).');
       else if (it.status === 'low') why = it.key === 'support' ? T(`${deg(it.value)}: the standing leg was bent. Keep it straight and steady (${deg(it.lo)} or more).`, `${deg(it.value)}: قدم الارتكاز مثنيّة. أبقِها مفرودة وثابتة (${deg(it.lo)} أو أكثر).`)
@@ -374,31 +379,28 @@
     showResult(f) {
       const box = this.$('#ty-result'); if (!box) return;
       if (!f) { box.hidden = true; box.innerHTML = ''; return; }
-      const R1 = (x) => N(Math.round(x * 10) / 10), g = GRADE[f.grade];
+      const g = GRADE[f.grade];
       const pens = f.penalties || [];
-      const penWhy = (p) => ({ no_extend: T(`The leg was never straight while lifted. The kick is a straight leg going up.`, `لم تُفرد القدم وهي مرفوعة. المطلوب قدم مفرودة ترتفع إلى أعلى.`),
-        bend_before: T('The leg was bent before the extension. It must go up straight.', 'ثُنيت القدم قبل المدّ. يجب أن ترتفع مفرودة.'),
-        bend_after: T('The leg was bent after the extension. It must come down straight.', 'ثُنيت القدم بعد المدّ. يجب أن تنزل مفرودة.'),
-        extra_move: T('The leg went up more than once before landing. One straight lift, then down.', 'ارتفعت القدم أكثر من مرة قبل النزول. المطلوب رفعة واحدة مفرودة ثم نزول.') }[p.key]);
+      const penWhy = (p) => ({ extra_move: T('The leg went up more than once before landing. One straight lift, then down.', 'ارتفعت القدم أكثر من مرة قبل النزول. المطلوب رفعة واحدة مفرودة ثم نزول.') }[p.key]);
       const lostBy = { stance: T('the ready stance', 'وقفة الاستعداد'), guard: T('the hand (guard / fist)', 'اليد (الحراسة / القبضة)') };
       const lines = f.groups.map(G => {
         const title = TKD.ar ? G.name.ar : G.name.en;
         if (G.ok) return `<li class="ok">✅ ${T(`${title}: done well`, `تم أداء «${title}» بنجاح`)}</li>`;
-        if (G.id === 'Guard & fist') return G.items.filter(i => i.lost >= 0.5).map(i => `<li class="bad">❌ ${T(`${title}: ${Math.round(i.lost)} points lost because of ${lostBy[i.key]}`, `«${title}»: نقص ${N(Math.round(i.lost))} نقاط بسبب ${lostBy[i.key]}`)}</li>`).join('');
+        if (G.id === 'Guard & fist') return G.items.filter(i => i.lost >= 0.5).map(i => `<li class="bad">❌ ${T(`${title}: ${S(i.lost)} lost because of ${lostBy[i.key]}`, `«${title}»: نقص ${S(i.lost)} بسبب ${lostBy[i.key]}`)}</li>`).join('');
         return `<li class="bad">❌ ${T(`${title}: not done correctly`, `لم يُؤدَّ «${title}» بشكل صحيح`)}</li>`;
       }).join('');
       box.hidden = false;
-      box.innerHTML = `<div class="ty-score"><div class="ty-ring" style="--p:${Math.round(f.total)}"><b>${N(Math.round(f.total))}</b><small>/ ${N(100)}</small></div>
+      box.innerHTML = `<div class="ty-score"><div class="ty-ring" style="--p:${Math.round(f.total)}"><b>${S(f.total)}</b><small>/ ${N(10)}</small></div>
           <div><h3>${T(g[0], g[1])}</h3><p>${TKD.esc(this.kickName(f.kick))}</p></div></div>
-        ${pens.length ? `<div class="ty-pens"><b>⚠️ ${T('Not the required movement', 'ليست الحركة المطلوبة')}</b>${pens.map(p => `<p>❌ ${T(`${p.points} points off: `, `خصم ${N(p.points)} نقطة: `)}${penWhy(p)}</p>`).join('')}
-          <small>${T('Score before the penalty', 'الدرجة قبل الخصم')}: ${N(Math.round(f.base))} / ${N(100)}</small></div>` : ''}
+        ${pens.length ? `<div class="ty-pens"><b>⚠️ ${T('Taken off the total', 'خصم من المجموع')}</b>${pens.map(p => `<p>❌ ${T(`${S(p.points)} off: `, p.points === 20 ? 'خصم درجتين: ' : `خصم ${S(p.points)} درجة: `)}${penWhy(p)}</p>`).join('')}
+          <small>${T('Score before the penalty', 'الدرجة قبل الخصم')}: ${S(f.base)} / ${N(10)}</small></div>` : ''}
         <ul class="ty-lines">${lines}</ul>
-        <div class="ty-groups">${f.groups.map(G => `<div><small>${TKD.esc(TKD.ar ? G.name.ar : G.name.en)}</small><b>${R1(G.got)}<i>/${N(G.max)}</i></b></div>`).join('')}</div>
+        <div class="ty-groups">${f.groups.map(G => `<div><small>${TKD.esc(TKD.ar ? G.name.ar : G.name.en)}</small><b>${S(G.got)}<i>/${S(G.max)}</i></b></div>`).join('')}</div>
         <details class="ty-det"><summary>${T('Details for the coach', 'تفاصيل للمدرّب')}</summary><ul>${f.items.map(it => { const x = this.itemWhy(it, f);
-          return `<li><b>${TKD.esc(x.name)}</b> <span>${R1(it.got)} / ${N(it.max)}</span><p>${TKD.esc(x.why)}</p></li>`; }).join('')}</ul></details>
+          return `<li><b>${TKD.esc(x.name)}</b> <span>${S(it.got)} / ${S(it.max)}</span><p>${TKD.esc(x.why)}</p></li>`; }).join('')}</ul></details>
         <button type="button" class="btn btn-success" id="ty-retry">🔄 ${T('Try again', 'حاول مرة أخرى')}</button>`;
       box.querySelector('#ty-retry').addEventListener('click', () => { if (this.live && this.running) { this.resetRun(); this.showResult(null); } else { this.stop(); this.render(); } });
-      const best = this.best()[this.kick], be = this.$('#ty-best'); if (be && best) be.innerHTML = `🏅 ${T('Your best', 'أفضل نتيجة لك')}: <b>${N(Math.round(best))}</b> / ${N(100)}`;
+      const best = this.best()[this.kick], be = this.$('#ty-best'); if (be && best) be.innerHTML = `🏅 ${T('Your best', 'أفضل نتيجة لك')}: <b>${S(best)}</b> / ${N(10)}`;
       box.scrollIntoView({ block: 'nearest', behavior: window.prefersReducedMotion?.() ? 'auto' : 'smooth' });
     },
 
